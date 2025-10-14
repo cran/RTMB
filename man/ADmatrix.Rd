@@ -13,6 +13,9 @@
 \alias{[<-.adsparse}
 \alias{as.matrix.adsparse}
 \alias{diag,adsparse,missing,missing-method}
+\alias{band,adsparse-method}
+\alias{tril,adsparse-method}
+\alias{triu,adsparse-method}
 \alias{expm,advector-method}
 \alias{expm,adsparse-method}
 \alias{dim,adsparse-method}
@@ -32,6 +35,7 @@
 \alias{rowSums,adsparse-method}
 \alias{cbind.advector}
 \alias{rbind.advector}
+\alias{Math,adsparse-method}
 \title{AD matrix methods (sparse and dense)}
 \usage{
 \method{chol}{advector}(x, ...)
@@ -53,6 +57,12 @@
 \method{as.matrix}{adsparse}(x, ...)
 
 \S4method{diag}{adsparse,missing,missing}(x)
+
+\S4method{band}{adsparse}(x, k1, k2)
+
+\S4method{tril}{adsparse}(x, k)
+
+\S4method{triu}{adsparse}(x, k)
 
 \S4method{expm}{advector}(x)
 
@@ -91,6 +101,8 @@
 \method{cbind}{advector}(...)
 
 \method{rbind}{advector}(...)
+
+\S4method{Math}{adsparse}(x)
 }
 \arguments{
 \item{x}{matrix (sparse or dense)}
@@ -112,6 +124,12 @@
 \item{LINPACK}{Ignored}
 
 \item{value}{Replacement value}
+
+\item{k1}{See Matrix package}
+
+\item{k2}{See Matrix package}
+
+\item{k}{See Matrix package}
 
 \item{y}{matrix (sparse or dense)}
 
@@ -157,6 +175,12 @@ Matrices (\strong{base} package) and sparse matrices (\strong{Matrix} package) c
 
 \item \code{diag(x = adsparse, nrow = missing, ncol = missing)}: AD sparse matrix diagonal extract. Re-directs to \link[Matrix]{diag,CsparseMatrix-method}.
 
+\item \code{band(adsparse)}: AD sparse matrix band extract. Re-directs to \link[Matrix]{band,CsparseMatrix-method}.
+
+\item \code{tril(adsparse)}: AD sparse matrix lower triangle extract. Re-directs to \link[Matrix]{tril,CsparseMatrix-method}.
+
+\item \code{triu(adsparse)}: AD sparse matrix upper triangle extract. Re-directs to \link[Matrix]{triu,CsparseMatrix-method}.
+
 \item \code{expm(advector)}: AD matrix exponential
 
 \item \code{expm(adsparse)}: AD matrix exponential
@@ -194,6 +218,8 @@ Matrices (\strong{base} package) and sparse matrices (\strong{Matrix} package) c
 \item \code{cbind(advector)}: AD matrix column bind
 
 \item \code{rbind(advector)}: AD matrix row bind
+
+\item \code{Math(adsparse)}: AD sparse matrix 'Math group' works for functions that preserve sparsity.
 
 }}
 \examples{

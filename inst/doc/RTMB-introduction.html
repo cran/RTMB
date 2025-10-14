@@ -12,7 +12,7 @@
 
 <meta name="author" content="Kasper Kristensen" />
 
-<meta name="date" content="2025-01-10" />
+<meta name="date" content="2025-10-13" />
 
 <title>Introduction to RTMB</title>
 
@@ -51,7 +51,7 @@ overflow: visible;
 </style>
 <style type="text/css" data-origin="pandoc">
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span { line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -340,7 +340,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Introduction to RTMB</h1>
 <h4 class="author">Kasper Kristensen</h4>
-<h4 class="date">2025-01-10</h4>
+<h4 class="date">2025-10-13</h4>
 
 
 <div id="TOC">
@@ -349,6 +349,8 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <li><a href="#random-regression" id="toc-random-regression">Random
 regression</a>
 <ul>
+<li><a href="#loading-the-package" id="toc-loading-the-package">Loading
+the package</a></li>
 <li><a href="#getting-the-data" id="toc-getting-the-data">Getting the
 data</a></li>
 <li><a href="#defining-a-model" id="toc-defining-a-model">Defining a
@@ -369,6 +371,14 @@ quantile residuals</a></li>
 <li><a href="#probabilistic-syntax" id="toc-probabilistic-syntax">Probabilistic syntax</a></li>
 <li><a href="#using-an-explicit-data-argument" id="toc-using-an-explicit-data-argument">Using an explicit data
 argument</a></li>
+<li><a href="#model-predictions" id="toc-model-predictions">Model
+predictions</a>
+<ul>
+<li><a href="#prediction-task-1" id="toc-prediction-task-1">Prediction
+task 1</a></li>
+<li><a href="#prediction-task-2" id="toc-prediction-task-2">Prediction
+task 2</a></li>
+</ul></li>
 </ul>
 </div>
 
@@ -380,10 +390,14 @@ to a built-in R dataset.</p>
 </div>
 <div id="random-regression" class="section level1">
 <h1>Random regression</h1>
+<div id="loading-the-package" class="section level2">
+<h2>Loading the package</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(RTMB)</span></code></pre></div>
+</div>
 <div id="getting-the-data" class="section level2">
 <h2>Getting the data</h2>
 <p>We’ll take as starting point the built-in data set ‘ChickWeight’:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">data</span>(ChickWeight)</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">data</span>(ChickWeight)</span></code></pre></div>
 <p>The data contains <code>weight</code> of 50 chicks by
 <code>Time</code> and individual identifier <code>Chick</code>. A useful
 plot of growth by individual is available from the help page by running
@@ -410,35 +424,35 @@ N(a_{\text{Chick}_i} * \text{Time}_i + b_{\text{Chick}_i}, \sigma^2)
 function and define the parameters and random effects.</p>
 <p>Parameter objects are gathered in a list that also serves as initial
 guess when fitting the model:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>parameters <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>    <span class="at">mua=</span><span class="dv">0</span>,          <span class="do">## Mean slope</span></span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>    <span class="at">sda=</span><span class="dv">1</span>,          <span class="do">## Std of slopes</span></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>    <span class="at">mub=</span><span class="dv">0</span>,          <span class="do">## Mean intercept</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>    <span class="at">sdb=</span><span class="dv">1</span>,          <span class="do">## Std of intercepts</span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>    <span class="at">sdeps=</span><span class="dv">1</span>,        <span class="do">## Residual Std</span></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>    <span class="at">a=</span><span class="fu">rep</span>(<span class="dv">0</span>, <span class="dv">50</span>),   <span class="do">## Random slope by chick</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>    <span class="at">b=</span><span class="fu">rep</span>(<span class="dv">0</span>, <span class="dv">50</span>)    <span class="do">## Random intercept by chick</span></span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>parameters <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>    <span class="at">mua=</span><span class="dv">0</span>,          <span class="do">## Mean slope</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>    <span class="at">sda=</span><span class="dv">1</span>,          <span class="do">## Std of slopes</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>    <span class="at">mub=</span><span class="dv">0</span>,          <span class="do">## Mean intercept</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>    <span class="at">sdb=</span><span class="dv">1</span>,          <span class="do">## Std of intercepts</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>    <span class="at">sdeps=</span><span class="dv">1</span>,        <span class="do">## Residual Std</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>    <span class="at">a=</span><span class="fu">rep</span>(<span class="dv">0</span>, <span class="dv">50</span>),   <span class="do">## Random slope by chick</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>    <span class="at">b=</span><span class="fu">rep</span>(<span class="dv">0</span>, <span class="dv">50</span>)    <span class="do">## Random intercept by chick</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>)</span></code></pre></div>
 <p>The objective function takes as input such a parameter list, and is
 defined by</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(parms) {</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>    <span class="fu">getAll</span>(ChickWeight, parms, <span class="at">warn=</span><span class="cn">FALSE</span>)</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>    <span class="do">## Optional (enables extra RTMB features)</span></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>    weight <span class="ot">&lt;-</span> <span class="fu">OBS</span>(weight)</span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>    <span class="do">## Initialize joint negative log likelihood</span></span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>    nll <span class="ot">&lt;-</span> <span class="dv">0</span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>    <span class="do">## Random slopes</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>    nll <span class="ot">&lt;-</span> nll <span class="sc">-</span> <span class="fu">sum</span>(<span class="fu">dnorm</span>(a, <span class="at">mean=</span>mua, <span class="at">sd=</span>sda, <span class="at">log=</span><span class="cn">TRUE</span>))</span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>    <span class="do">## Random intercepts</span></span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>    nll <span class="ot">&lt;-</span> nll <span class="sc">-</span> <span class="fu">sum</span>(<span class="fu">dnorm</span>(b, <span class="at">mean=</span>mub, <span class="at">sd=</span>sdb, <span class="at">log=</span><span class="cn">TRUE</span>))</span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>    <span class="do">## Data</span></span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>    predWeight <span class="ot">&lt;-</span> a[Chick] <span class="sc">*</span> Time <span class="sc">+</span> b[Chick]</span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>    nll <span class="ot">&lt;-</span> nll <span class="sc">-</span> <span class="fu">sum</span>(<span class="fu">dnorm</span>(weight, predWeight, <span class="at">sd=</span>sdeps, <span class="at">log=</span><span class="cn">TRUE</span>))</span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>    <span class="do">## Get predicted weight uncertainties</span></span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>    <span class="fu">ADREPORT</span>(predWeight)</span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>    <span class="do">## Return</span></span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>    nll</span>
-<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(parms) {</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>    <span class="fu">getAll</span>(ChickWeight, parms, <span class="at">warn=</span><span class="cn">FALSE</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>    <span class="do">## Optional (enables extra RTMB features)</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>    weight <span class="ot">&lt;-</span> <span class="fu">OBS</span>(weight)</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>    <span class="do">## Initialize joint negative log likelihood</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>    nll <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>    <span class="do">## Random slopes</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>    nll <span class="ot">&lt;-</span> nll <span class="sc">-</span> <span class="fu">sum</span>(<span class="fu">dnorm</span>(a, <span class="at">mean=</span>mua, <span class="at">sd=</span>sda, <span class="at">log=</span><span class="cn">TRUE</span>))</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>    <span class="do">## Random intercepts</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>    nll <span class="ot">&lt;-</span> nll <span class="sc">-</span> <span class="fu">sum</span>(<span class="fu">dnorm</span>(b, <span class="at">mean=</span>mub, <span class="at">sd=</span>sdb, <span class="at">log=</span><span class="cn">TRUE</span>))</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>    <span class="do">## Data</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>    predWeight <span class="ot">&lt;-</span> a[Chick] <span class="sc">*</span> Time <span class="sc">+</span> b[Chick]</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>    nll <span class="ot">&lt;-</span> nll <span class="sc">-</span> <span class="fu">sum</span>(<span class="fu">dnorm</span>(weight, predWeight, <span class="at">sd=</span>sdeps, <span class="at">log=</span><span class="cn">TRUE</span>))</span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>    <span class="do">## Get predicted weight uncertainties</span></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>    <span class="fu">ADREPORT</span>(predWeight)</span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a>    <span class="do">## Return</span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a>    nll</span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a>}</span></code></pre></div>
 <p>This function calculates the negative log likelihood <code>nll</code>
 using straight forward R operations corresponding exactly to the model
 definition. In addition, some RTMB specific statements are used:</p>
@@ -456,7 +470,7 @@ want uncertainties for this intermediate calculation.</li>
 </ul>
 <p>The objective function <code>f</code> is processed by RTMB using the
 call</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(f, parameters, <span class="at">random=</span><span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(f, parameters, <span class="at">random=</span><span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span></code></pre></div>
 <p>where we also specify that <code>a</code> and <code>b</code> are
 random effects.</p>
 </div>
@@ -464,13 +478,13 @@ random effects.</p>
 <h2>Fitting the model</h2>
 <p>We optimize the model using <code>nlminb</code> (or any other
 suitable gradient based optimizer in R)</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>opt <span class="ot">&lt;-</span> <span class="fu">nlminb</span>(obj<span class="sc">$</span>par, obj<span class="sc">$</span>fn, obj<span class="sc">$</span>gr)</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>opt <span class="ot">&lt;-</span> <span class="fu">nlminb</span>(obj<span class="sc">$</span>par, obj<span class="sc">$</span>fn, obj<span class="sc">$</span>gr)</span></code></pre></div>
 </div>
 <div id="calculating-model-output" class="section level2">
 <h2>Calculating model output</h2>
 <p>Uncertainties are now calculated using</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>sdr <span class="ot">&lt;-</span> <span class="fu">sdreport</span>(obj)</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>sdr</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>sdr <span class="ot">&lt;-</span> <span class="fu">sdreport</span>(obj)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>sdr</span></code></pre></div>
 <pre><code>## sdreport(.) result
 ##        Estimate Std. Error
 ## mua    8.467355  0.5010482
@@ -484,12 +498,12 @@ parameters. The <code>sdr</code> object contains much more. It is often
 convenient to inspect parameter estimates and other output as a list
 similar to the one containing the parameters. For instance, to get
 parameters estimates and standard errors as separate lists use:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">as.list</span>(sdr, <span class="st">&quot;Est&quot;</span>) <span class="do">## parameter estimates</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="fu">as.list</span>(sdr, <span class="st">&quot;Std&quot;</span>) <span class="do">## parameter uncertainties</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">as.list</span>(sdr, <span class="st">&quot;Est&quot;</span>) <span class="do">## parameter estimates</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">as.list</span>(sdr, <span class="st">&quot;Std&quot;</span>) <span class="do">## parameter uncertainties</span></span></code></pre></div>
 <p>Pass <code>report=TRUE</code> to get <code>ADREPORT</code>ed
 quantities:</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">as.list</span>(sdr, <span class="st">&quot;Est&quot;</span>, <span class="at">report=</span><span class="cn">TRUE</span>) <span class="do">## ADREPORT estimates</span></span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">as.list</span>(sdr, <span class="st">&quot;Std&quot;</span>, <span class="at">report=</span><span class="cn">TRUE</span>) <span class="do">## ADREPORT uncertainties</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">as.list</span>(sdr, <span class="st">&quot;Est&quot;</span>, <span class="at">report=</span><span class="cn">TRUE</span>) <span class="do">## ADREPORT estimates</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">as.list</span>(sdr, <span class="st">&quot;Std&quot;</span>, <span class="at">report=</span><span class="cn">TRUE</span>) <span class="do">## ADREPORT uncertainties</span></span></code></pre></div>
 </div>
 <div id="simulating-from-the-model-object" class="section level2">
 <h2>Simulating from the model object</h2>
@@ -511,9 +525,9 @@ It also gives an idea of the parameter bias usually caused by the
 Laplace approximation (not an issue for the random regression model for
 which the Laplace approximation is exact). We run the standard check
 by:</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>chk <span class="ot">&lt;-</span> <span class="fu">checkConsistency</span>(obj)</span>
-<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>chk</span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>chk <span class="ot">&lt;-</span> <span class="fu">checkConsistency</span>(obj)</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>chk</span></code></pre></div>
 <pre><code>## Parameters used for simulation:
 ##       mua       sda       mub       sdb     sdeps 
 ##  8.467355  3.463551 29.044188 10.541116 12.890654 
@@ -528,8 +542,8 @@ by:</p>
 <p>As expected for this case, everything looks fine. A complete
 simulation study, that re-estimates parameters for each replicate, can
 also be performed although that takes longer to run:</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>chk <span class="ot">&lt;-</span> <span class="fu">checkConsistency</span>(obj, <span class="at">estimate=</span><span class="cn">TRUE</span>)</span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">summary</span>(chk)</span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>chk <span class="ot">&lt;-</span> <span class="fu">checkConsistency</span>(obj, <span class="at">estimate=</span><span class="cn">TRUE</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">summary</span>(chk)</span></code></pre></div>
 <p>For more details we refer to the help page
 <code>?TMB::checkConsistency</code>.</p>
 </div>
@@ -542,9 +556,9 @@ calculate. It is very important to specify an appropriate
 <code>method</code> (see <code>?TMB::oneStepPredict</code>) because
 using an inappropriate method can give wrong residuals. For the random
 regression model the ‘fullGaussian’ method is computationally exact.</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>osa <span class="ot">&lt;-</span> <span class="fu">oneStepPredict</span>(obj, <span class="at">method=</span><span class="st">&quot;fullGaussian&quot;</span>, <span class="at">discrete=</span><span class="cn">FALSE</span>)</span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">qqnorm</span>(osa<span class="sc">$</span>res); <span class="fu">abline</span>(<span class="dv">0</span>,<span class="dv">1</span>)</span></code></pre></div>
-<p><img src="data:image/png;base64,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" /><!-- --></p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>osa <span class="ot">&lt;-</span> <span class="fu">oneStepPredict</span>(obj, <span class="at">method=</span><span class="st">&quot;fullGaussian&quot;</span>, <span class="at">discrete=</span><span class="cn">FALSE</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="fu">qqnorm</span>(osa<span class="sc">$</span>res); <span class="fu">abline</span>(<span class="dv">0</span>,<span class="dv">1</span>)</span></code></pre></div>
+<p><img src="data:image/png;base64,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" /><!-- --></p>
 <p>The argument <code>discrete=FALSE</code> is necessary in this case
 because the data has duplicates, which is a zero-probability event for
 continuous distributions. If the model is correct, the residuals are
@@ -562,12 +576,12 @@ step-wise.</p>
 <li><p>Going back to our objective function <code>f</code>, first step
 is to check that you can evaluate the function as a normal R
 function:</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">f</span>(parameters)</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">f</span>(parameters)</span></code></pre></div>
 <p>An error at this point is obviously not due to
 <code>RTMB</code>.</p></li>
 <li><p>Next, it is useful to check that <code>MakeADFun</code> can be
 run <em>without</em> random effects:</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(f, parameters)</span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(f, parameters)</span></code></pre></div>
 <p>Should an error occur at this point, you can enable standard R
 debugging <code>debug(f)</code> and run <code>MakeADFun</code> again to
 figure out which code line caused the error. A common cause is to that
@@ -575,7 +589,7 @@ an unsupported (e.g. non-differentiable) operation has been
 used.</p></li>
 <li><p>Once <code>obj</code> has been constructed successfully, you
 should evaluate it</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>obj<span class="sc">$</span><span class="fu">fn</span>()</span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>obj<span class="sc">$</span><span class="fu">fn</span>()</span></code></pre></div>
 <p>and verify that it gives the same result as
 <code>f(parameters)</code>.</p></li>
 </ol>
@@ -584,27 +598,27 @@ should evaluate it</p>
 <h1>Probabilistic syntax</h1>
 <p>The random regression model could alternatively have been written
 using the RTMB ‘tilde operator’ (<code>%~%</code>):</p>
-<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>f2 <span class="ot">&lt;-</span> <span class="cf">function</span>(parms) {</span>
-<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>    <span class="fu">getAll</span>(ChickWeight, parms, <span class="at">warn=</span><span class="cn">FALSE</span>)</span>
-<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>    <span class="do">## Optional (enables extra RTMB features)</span></span>
-<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>    weight <span class="ot">&lt;-</span> <span class="fu">OBS</span>(weight)</span>
-<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>    <span class="do">## Random slopes</span></span>
-<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>    a <span class="sc">%~%</span> <span class="fu">dnorm</span>(<span class="at">mean=</span>mua, <span class="at">sd=</span>sda)</span>
-<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>    <span class="do">## Random intercepts</span></span>
-<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>    b <span class="sc">%~%</span> <span class="fu">dnorm</span>(<span class="at">mean=</span>mub, <span class="at">sd=</span>sdb)</span>
-<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>    <span class="do">## Data</span></span>
-<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a>    predWeight <span class="ot">&lt;-</span> a[Chick] <span class="sc">*</span> Time <span class="sc">+</span> b[Chick]</span>
-<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a>    weight <span class="sc">%~%</span> <span class="fu">dnorm</span>(predWeight, <span class="at">sd=</span>sdeps)</span>
-<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>    <span class="do">## Get predicted weight uncertainties</span></span>
-<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a>    <span class="fu">ADREPORT</span>(predWeight)</span>
-<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>f2 <span class="ot">&lt;-</span> <span class="cf">function</span>(parms) {</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>    <span class="fu">getAll</span>(ChickWeight, parms, <span class="at">warn=</span><span class="cn">FALSE</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>    <span class="do">## Optional (enables extra RTMB features)</span></span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>    weight <span class="ot">&lt;-</span> <span class="fu">OBS</span>(weight)</span>
+<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>    <span class="do">## Random slopes</span></span>
+<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a>    a <span class="sc">%~%</span> <span class="fu">dnorm</span>(<span class="at">mean=</span>mua, <span class="at">sd=</span>sda)</span>
+<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a>    <span class="do">## Random intercepts</span></span>
+<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a>    b <span class="sc">%~%</span> <span class="fu">dnorm</span>(<span class="at">mean=</span>mub, <span class="at">sd=</span>sdb)</span>
+<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a>    <span class="do">## Data</span></span>
+<span id="cb18-10"><a href="#cb18-10" tabindex="-1"></a>    predWeight <span class="ot">&lt;-</span> a[Chick] <span class="sc">*</span> Time <span class="sc">+</span> b[Chick]</span>
+<span id="cb18-11"><a href="#cb18-11" tabindex="-1"></a>    weight <span class="sc">%~%</span> <span class="fu">dnorm</span>(predWeight, <span class="at">sd=</span>sdeps)</span>
+<span id="cb18-12"><a href="#cb18-12" tabindex="-1"></a>    <span class="do">## Get predicted weight uncertainties</span></span>
+<span id="cb18-13"><a href="#cb18-13" tabindex="-1"></a>    <span class="fu">ADREPORT</span>(predWeight)</span>
+<span id="cb18-14"><a href="#cb18-14" tabindex="-1"></a>}</span></code></pre></div>
 <p>This syntax is closer to other probabilistic languages (e.g. BUGS,
 JAGS and Stan). But more importantly, it prevents some very common TMB
 mistakes, by passing <code>log=TRUE</code> automatically and making sure
 the sign of the objective function is correct.</p>
 <p>Otherwise, <code>f2</code> is identical to <code>f</code>, and the
 model object can be constructed and fitted in the same way:</p>
-<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(f2, parameters, <span class="at">random=</span><span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(f2, parameters, <span class="at">random=</span><span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span></code></pre></div>
 </div>
 <div id="using-an-explicit-data-argument" class="section level1">
 <h1>Using an explicit data argument</h1>
@@ -613,29 +627,114 @@ model object can be constructed and fitted in the same way:</p>
 if we want to change the data? This can be handled in R using
 <em>closures</em>. Start by adding an explicit data argument to the
 objective function:</p>
-<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>f3 <span class="ot">&lt;-</span> <span class="cf">function</span>(parms, data) {</span>
-<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>    <span class="fu">getAll</span>(data, parms, <span class="at">warn=</span><span class="cn">FALSE</span>)</span>
-<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>    <span class="do">## Optional (enables extra RTMB features)</span></span>
-<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>    weight <span class="ot">&lt;-</span> <span class="fu">OBS</span>(weight)</span>
-<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a>    <span class="do">## Random slopes</span></span>
-<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>    a <span class="sc">%~%</span> <span class="fu">dnorm</span>(<span class="at">mean=</span>mua, <span class="at">sd=</span>sda)</span>
-<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a>    <span class="do">## Random intercepts</span></span>
-<span id="cb19-8"><a href="#cb19-8" tabindex="-1"></a>    b <span class="sc">%~%</span> <span class="fu">dnorm</span>(<span class="at">mean=</span>mub, <span class="at">sd=</span>sdb)</span>
-<span id="cb19-9"><a href="#cb19-9" tabindex="-1"></a>    <span class="do">## Data</span></span>
-<span id="cb19-10"><a href="#cb19-10" tabindex="-1"></a>    predWeight <span class="ot">&lt;-</span> a[Chick] <span class="sc">*</span> Time <span class="sc">+</span> b[Chick]</span>
-<span id="cb19-11"><a href="#cb19-11" tabindex="-1"></a>    weight <span class="sc">%~%</span> <span class="fu">dnorm</span>(predWeight, <span class="at">sd=</span>sdeps)</span>
-<span id="cb19-12"><a href="#cb19-12" tabindex="-1"></a>    <span class="do">## Get predicted weight uncertainties</span></span>
-<span id="cb19-13"><a href="#cb19-13" tabindex="-1"></a>    <span class="fu">ADREPORT</span>(predWeight)</span>
-<span id="cb19-14"><a href="#cb19-14" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>f3 <span class="ot">&lt;-</span> <span class="cf">function</span>(parms, data) {</span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a>    <span class="fu">getAll</span>(data, parms, <span class="at">warn=</span><span class="cn">FALSE</span>)</span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>    <span class="do">## Optional (enables extra RTMB features)</span></span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a>    weight <span class="ot">&lt;-</span> <span class="fu">OBS</span>(weight)</span>
+<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a>    <span class="do">## Random slopes</span></span>
+<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a>    a <span class="sc">%~%</span> <span class="fu">dnorm</span>(<span class="at">mean=</span>mua, <span class="at">sd=</span>sda)</span>
+<span id="cb20-7"><a href="#cb20-7" tabindex="-1"></a>    <span class="do">## Random intercepts</span></span>
+<span id="cb20-8"><a href="#cb20-8" tabindex="-1"></a>    b <span class="sc">%~%</span> <span class="fu">dnorm</span>(<span class="at">mean=</span>mub, <span class="at">sd=</span>sdb)</span>
+<span id="cb20-9"><a href="#cb20-9" tabindex="-1"></a>    <span class="do">## Data</span></span>
+<span id="cb20-10"><a href="#cb20-10" tabindex="-1"></a>    predWeight <span class="ot">&lt;-</span> a[Chick] <span class="sc">*</span> Time <span class="sc">+</span> b[Chick]</span>
+<span id="cb20-11"><a href="#cb20-11" tabindex="-1"></a>    weight <span class="sc">%~%</span> <span class="fu">dnorm</span>(predWeight, <span class="at">sd=</span>sdeps)</span>
+<span id="cb20-12"><a href="#cb20-12" tabindex="-1"></a>    <span class="do">## Get predicted weight uncertainties</span></span>
+<span id="cb20-13"><a href="#cb20-13" tabindex="-1"></a>    <span class="fu">ADREPORT</span>(predWeight)</span>
+<span id="cb20-14"><a href="#cb20-14" tabindex="-1"></a>}</span></code></pre></div>
 <p>A general function to combine this objective with a <em>specific</em>
 data set is:</p>
-<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>cmb <span class="ot">&lt;-</span> <span class="cf">function</span>(f, d) <span class="cf">function</span>(p) <span class="fu">f</span>(p, d)</span></code></pre></div>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>cmb <span class="ot">&lt;-</span> <span class="cf">function</span>(f, d) <span class="cf">function</span>(p) <span class="fu">f</span>(p, d)</span></code></pre></div>
 <p>We can now easily create model objects using different datasets:</p>
-<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="do">## Using the original ChickWeight</span></span>
-<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(<span class="fu">cmb</span>(f3, ChickWeight), parameters, <span class="at">random=</span><span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span>
-<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a><span class="do">## Using a new dataset</span></span>
-<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>ChickWeightNew <span class="ot">&lt;-</span> <span class="fu">transform</span>(ChickWeight, <span class="at">weight=</span><span class="fu">log</span>(weight))</span>
-<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(<span class="fu">cmb</span>(f3, ChickWeightNew), parameters, <span class="at">random=</span><span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span></code></pre></div>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="do">## Using the original ChickWeight</span></span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(<span class="fu">cmb</span>(f3, ChickWeight), parameters, <span class="at">random=</span><span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a><span class="do">## Using a new dataset</span></span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a>ChickWeightNew <span class="ot">&lt;-</span> <span class="fu">transform</span>(ChickWeight, <span class="at">weight=</span><span class="fu">log</span>(weight))</span>
+<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(<span class="fu">cmb</span>(f3, ChickWeightNew), parameters, <span class="at">random=</span><span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span></code></pre></div>
+</div>
+<div id="model-predictions" class="section level1">
+<h1>Model predictions</h1>
+<p>We’ve already seen how <code>ADREPORT()</code> can be used to make
+predictions of derived quantities e.g. <code>predWeight</code>
+corresponding to each of our measurements. But what if we need
+predictions outside of where we have data? For example, some natural
+prediction tasks could be:</p>
+<ol style="list-style-type: decimal">
+<li>Predict, with standard deviations, the weight of chick number
+<code>10</code> for times <code>20:24</code> using diet
+<code>3</code>.</li>
+<li>Same as (1) for an <em>unseen chick</em> number
+<code>51</code>.</li>
+</ol>
+<p>A general approach to make such predictions is to modify the
+objective function to handle rows with missing (<code>NA</code>)
+response, and then augment the original data with missing responses
+where predictions are needed. We’ll take as starting point the
+<code>f3()</code> implementation and modify (changes are marked with a
+comment):</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>f_pred <span class="ot">&lt;-</span> <span class="cf">function</span>(parms, data) {</span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>    <span class="fu">getAll</span>(data, parms, <span class="at">warn=</span><span class="cn">FALSE</span>)</span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>    <span class="do">## Optional (enables extra RTMB features)</span></span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a>    weight <span class="ot">&lt;-</span> <span class="fu">OBS</span>(weight)</span>
+<span id="cb23-5"><a href="#cb23-5" tabindex="-1"></a>    <span class="do">## Random slopes</span></span>
+<span id="cb23-6"><a href="#cb23-6" tabindex="-1"></a>    a <span class="sc">%~%</span> <span class="fu">dnorm</span>(<span class="at">mean=</span>mua, <span class="at">sd=</span>sda)</span>
+<span id="cb23-7"><a href="#cb23-7" tabindex="-1"></a>    <span class="do">## Random intercepts</span></span>
+<span id="cb23-8"><a href="#cb23-8" tabindex="-1"></a>    b <span class="sc">%~%</span> <span class="fu">dnorm</span>(<span class="at">mean=</span>mub, <span class="at">sd=</span>sdb)</span>
+<span id="cb23-9"><a href="#cb23-9" tabindex="-1"></a>    <span class="do">## Data</span></span>
+<span id="cb23-10"><a href="#cb23-10" tabindex="-1"></a>    predWeight <span class="ot">&lt;-</span> a[Chick] <span class="sc">*</span> Time <span class="sc">+</span> b[Chick]</span>
+<span id="cb23-11"><a href="#cb23-11" tabindex="-1"></a>    mis <span class="ot">&lt;-</span> <span class="fu">is.na</span>(weight)                                 <span class="do">## &lt;-- Get missing responses</span></span>
+<span id="cb23-12"><a href="#cb23-12" tabindex="-1"></a>    weight[<span class="sc">!</span>mis] <span class="sc">%~%</span> <span class="fu">dnorm</span>(predWeight[<span class="sc">!</span>mis], <span class="at">sd=</span>sdeps)   <span class="do">## &lt;-- Likelihood of non-missing</span></span>
+<span id="cb23-13"><a href="#cb23-13" tabindex="-1"></a>    <span class="do">## Get predicted weight uncertainties</span></span>
+<span id="cb23-14"><a href="#cb23-14" tabindex="-1"></a>    <span class="fu">ADREPORT</span>(predWeight[mis])                            <span class="do">## &lt;-- Only report missing</span></span>
+<span id="cb23-15"><a href="#cb23-15" tabindex="-1"></a>}</span></code></pre></div>
+<div id="prediction-task-1" class="section level2">
+<h2>Prediction task 1</h2>
+<p>For the first prediction task we create a <code>newdata</code> object
+with missing response:</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>newdata <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">Time=</span><span class="dv">20</span><span class="sc">:</span><span class="dv">24</span>, <span class="at">Diet=</span><span class="st">&quot;3&quot;</span>, <span class="at">Chick=</span><span class="st">&quot;10&quot;</span>, <span class="at">weight=</span><span class="cn">NA</span>)</span></code></pre></div>
+<p>We then refit the model using the original data <em>augmented
+with</em> <code>newdata</code> (Note: refitting can be avoided - see
+next section).</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>augdata <span class="ot">&lt;-</span> <span class="fu">rbind</span>(ChickWeight, newdata)</span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(<span class="fu">cmb</span>(f_pred, augdata), parameters, <span class="at">random=</span><span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>opt <span class="ot">&lt;-</span> <span class="fu">nlminb</span>(obj<span class="sc">$</span>par, obj<span class="sc">$</span>fn, obj<span class="sc">$</span>gr)</span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a>sdr <span class="ot">&lt;-</span> <span class="fu">sdreport</span>(obj)</span>
+<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a><span class="fu">cbind</span>(newdata, <span class="fu">summary</span>(sdr, <span class="at">select=</span><span class="st">&quot;report&quot;</span>))</span></code></pre></div>
+<pre><code>##                   Time Diet Chick weight Estimate Std. Error
+## predWeight.mis.     20    3    10     NA 121.8091   6.064611
+## predWeight.mis..1   21    3    10     NA 126.1532   6.463963
+## predWeight.mis..2   22    3    10     NA 130.4973   6.874058
+## predWeight.mis..3   23    3    10     NA 134.8414   7.293083
+## predWeight.mis..4   24    3    10     NA 139.1855   7.719585</code></pre>
+</div>
+<div id="prediction-task-2" class="section level2">
+<h2>Prediction task 2</h2>
+<p>The second prediction task is slightly more tricky as it involves an
+unseen chick number 51. That is, we need to add additional random
+effects <code>a</code> and <code>b</code> corresponding to this
+individual.</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a>newdata <span class="ot">&lt;-</span> <span class="fu">transform</span>(newdata, <span class="at">Chick=</span><span class="st">&quot;51&quot;</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>augdata <span class="ot">&lt;-</span> <span class="fu">rbind</span>(ChickWeight, newdata)</span>
+<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a>parameters<span class="sc">$</span>a <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">0</span>, <span class="fu">nlevels</span>(augdata<span class="sc">$</span>Chick))</span>
+<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>parameters<span class="sc">$</span>b <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">0</span>, <span class="fu">nlevels</span>(augdata<span class="sc">$</span>Chick))</span></code></pre></div>
+<p>This is all we need and we could in principle proceed as before by
+refitting the model and running <code>sdreport()</code>. However, a
+shortcut is worth mentioning: The previous fit of <em>parameters</em>
+and <em>hessian</em> can be re-used as these can’t possibly change by
+adding missing responses to the data:</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a>par.old <span class="ot">&lt;-</span> opt<span class="sc">$</span>par</span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a>hessian.old <span class="ot">&lt;-</span> <span class="fu">optimHess</span>(par.old, obj<span class="sc">$</span>fn, obj<span class="sc">$</span>gr)</span></code></pre></div>
+<p>We can then pass this information to <code>sdreport</code> and skip
+the optimization step:</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(<span class="fu">cmb</span>(f_pred, augdata), parameters, <span class="at">random=</span><span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>))</span>
+<span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a>sdr <span class="ot">&lt;-</span> <span class="fu">sdreport</span>(obj, par.old, hessian.old)</span>
+<span id="cb29-3"><a href="#cb29-3" tabindex="-1"></a><span class="fu">cbind</span>(newdata, <span class="fu">summary</span>(sdr, <span class="at">select=</span><span class="st">&quot;report&quot;</span>))</span></code></pre></div>
+<pre><code>##                   Time Diet Chick weight Estimate Std. Error
+## predWeight.mis.     20    3    51     NA 198.3913   70.78365
+## predWeight.mis..1   21    3    51     NA 206.8587   74.24496
+## predWeight.mis..2   22    3    51     NA 215.3260   77.70971
+## predWeight.mis..3   23    3    51     NA 223.7934   81.17744
+## predWeight.mis..4   24    3    51     NA 232.2607   84.64780</code></pre>
+</div>
 </div>
 
 

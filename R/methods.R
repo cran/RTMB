@@ -63,6 +63,19 @@ as.matrix.adsparse <- function(x, ...) {
 ##' @describeIn ADmatrix AD sparse matrix diagonal extract. Re-directs to \link[Matrix]{diag,CsparseMatrix-method}.
 setMethod("diag", c("adsparse", "missing", "missing"), function(x) ApplyMatrixMethod("diag", x) )
 
+##' @describeIn ADmatrix AD sparse matrix band extract. Re-directs to \link[Matrix]{band,CsparseMatrix-method}.
+##' @param k See Matrix package
+##' @param k1 See Matrix package
+##' @param k2 See Matrix package
+setMethod("band", c("adsparse"),
+          function(x, k1, k2) ApplyMatrixMethod("band", x, k1=k1, k2=k2) )
+##' @describeIn ADmatrix AD sparse matrix lower triangle extract. Re-directs to \link[Matrix]{tril,CsparseMatrix-method}.
+setMethod("tril", c("adsparse"),
+          function(x, k) ApplyMatrixMethod("tril", x, k=k) )
+##' @describeIn ADmatrix AD sparse matrix upper triangle extract. Re-directs to \link[Matrix]{triu,CsparseMatrix-method}.
+setMethod("triu", c("adsparse"),
+          function(x, k) ApplyMatrixMethod("triu", x, k=k) )
+
 ##setClassUnion("advector_castable", c("advector", "numeric"))
 
 ##' @describeIn ADmatrix AD matrix exponential
@@ -111,6 +124,12 @@ setMethod("Ops",
               e1@x[] <- callGeneric(e1@x)
               e1
           })
+setMethod("kronecker",
+          signature("adsparse", "anysparse", "missing", "missing"),
+          function(X, Y) SparseArith2(X, as(Y, "adsparse"), "%x%") )
+setMethod("kronecker",
+          signature("anysparse", "adsparse", "missing", "missing"),
+          function(X, Y) SparseArith2(as(X, "adsparse"), Y, "%x%") )
 ##' @describeIn ADmatrix AD matrix multiply
 setMethod("%*%",
           signature("anysparse", "ad"),
@@ -160,8 +179,8 @@ setMethod( "crossprod", signature("ad", "ad."),
 ##' @param V Covariance matrix
 setMethod( "cov2cor", signature("advector"),
           function(V) {
-              oldval <- TapeConfig()["comparison"]
-              on.exit(TapeConfig(comparison=oldval))
+              oldval <- TapeConfig()
+              on.exit(TapeConfig(oldval))
               TapeConfig(comparison="allow")
               stats::cov2cor(V)
           })
@@ -243,6 +262,15 @@ rbind.advector <- function (...) {
     class(ans) <- "advector"
     asS4(ans)
 }
+##' @describeIn ADmatrix AD sparse matrix 'Math group' works for functions that preserve sparsity.
+setMethod("Math", c(x = "adsparse"),
+          function(x) {
+              g <- get(.Generic, mode = "function")
+              if(startsWith(.Generic, "cum") || !identical(g(0), 0))
+                  stop(paste0("Unsupported operation: ", .Generic, "(adsparse)"))
+              x@x <- g(x@x)
+              x
+          })
 
 ## Show general idea which is automated in 'distributions.R'
 ## First we generate the version we want for AD types (dot signifies 'default argument')
@@ -531,3 +559,75 @@ setMethod("dmultinom", signature("ANY", "ANY", "ANY", "ANY"),
               }
               stats::dmultinom(x=x, size=size, prob=prob, log=log)
           })
+
+################################################################################
+
+## dcauchy: Follow pattern of S4 dnorm
+##' @describeIn Distributions AD implementation of \link[stats]{dcauchy}
+setMethod("dcauchy",
+          signature("ad", "ad.", "ad.", "logical."),
+          function(x, location, scale, log) {
+              r <- (x - location) / scale
+              ans <- -log(pi) - log(scale) - log1p(r * r)
+              if (log) ans else exp(ans)
+          })
+##' @describeIn Distributions Default method
+setMethod("dcauchy",
+          signature("num", "num.", "num.", "logical."),
+          function(x, location, scale, log) {
+              stats::dcauchy(x, location, scale, log)
+          })
+##' @describeIn Distributions OSA implementation
+setMethod("dcauchy", "osa", function(x, location, scale, log) {
+    dGenericOSA("dcauchy", x=x, location=location, scale=scale, log=log)
+})
+##' @describeIn Distributions Simulation implementation. Modifies \code{x} and returns zero.
+setMethod("dcauchy", "simref", function(x, location, scale, log) {
+    ## works when x, location or scale are simref
+    if (inherits(location, "simref")) {
+        x <- x - location
+        location <- 0
+    }
+    if (inherits(scale, "simref")) {
+        x <- x / scale
+        scale <- 1
+    }
+    dGenericSim("dcauchy", x=x, location=location, scale=scale, log=log)
+})
+
+################################################################################
+
+## dgamma patch: Make it work with 'rate' argument
+##' @describeIn Distributions AD implementation of \link[stats]{dgamma}
+setMethod("dgamma",
+          signature(x = "ad", shape = "ad", rate = "ad", scale = "missing", log = "logical."),
+          function( x, shape, rate, log ) {
+            dgamma(x=x, shape=shape, scale=1/rate, log=log)
+          })
+
+################################################################################
+
+##' @describeIn Distributions AD implementation of \link[stats]{pnbinom}
+setMethod("pnbinom",
+          signature(q = "ad", size = "ad", prob = "ad", mu="missing", lower.tail="missing", log.p="missing"),
+          function(q, size, prob) {
+            pbeta(prob, size, q+1)
+          })
+
+################################################################################
+## Discrete AD methods
+################################################################################
+
+##' @describeIn ADvector Taped sorting of an AD vector
+##' @examples MakeTape(sort, numeric(3))
+setMethod("sort", "advector", function(x) sort_ad(x))
+## setGeneric("order", signature = "...")
+## setMethod("order", c("advector"), function(...) order_ad(...) + 1)
+##' @describeIn ADvector Taped subsetting of an AD vector
+##' @examples MakeTape(function(x) AD(rivers)[x], 1:3)
+##' @param i Variable indices for taped subset
+setMethod("[", c("advector", "advector"), function(x, i) subset_ad(x, i-1))
+##' @describeIn ADvector Taped interval finding of an AD vector
+##' MakeTape(function(x) findInterval(x, AD(0:10)), 1:3)
+##' @param vec Sorted vector defining the intervals to lookup
+setMethod("findInterval", c("advector", "advector"), function(x, vec) findInterval_ad(x, vec) + 1)

@@ -75,6 +75,7 @@ struct EvalOp : global::DynamicOperator< -1 , -1 > {
     }
   }
   void forward(ForwardArgs<double> &args) {
+    BEGIN_RCPP
 #ifdef _OPENMP
 #pragma omp critical
     {
@@ -85,12 +86,10 @@ struct EvalOp : global::DynamicOperator< -1 , -1 > {
       for (size_t l=0; l<m; l++) i[l] = args.x(l);
       if (!dimx.isNULL())
         i.attr("dim") = dimx;
-      SEXP y = (*Fptr)(i);
-      // FIXME: Any Rcpp way of handling arbitrary output? For now doing PROTECT/UNPROTECT manually...
-      PROTECT(y);
+      Rcpp::RObject y;
+      if (m>0) y = (*Fptr)(i); else y = (*Fptr)();
       if ((size_t) LENGTH(y) != n) {
         R.end();
-	UNPROTECT(1); // y
         Rcpp::stop("Wrong output length");
       }
       if (Rf_isReal(y)) {
@@ -101,20 +100,20 @@ struct EvalOp : global::DynamicOperator< -1 , -1 > {
         for (size_t i=0; i<n; i++) { args.y(i) = py[i]; }
       } else {
         R.end();
-	UNPROTECT(1); // y
         Rcpp::stop("EvalOp: Function must return 'real' or 'integer'");
       }
       R.end();
-      UNPROTECT(1); // y
 #ifdef _OPENMP
     }
 #endif
+    VOID_END_RCPP
   }
   template <class Type> void forward(ForwardArgs<Type> &args) {
     TMBAD_ASSERT(false);
   }
   void reverse(ReverseArgs<double> &args) {
     if (with_derivs) {
+      BEGIN_RCPP
       Rcpp::NumericVector x(m);
       Rcpp::NumericVector y(n);
       Rcpp::NumericVector dy(n);
@@ -135,6 +134,7 @@ struct EvalOp : global::DynamicOperator< -1 , -1 > {
       if ( (size_t) wtJ.size() != m)
         Rcpp::stop("Wrong length of 'reverse(x,y,dy)' = t(dy) %*% jacobian(x)");
       for (size_t l=0; l<m; l++) args.dx(l) += wtJ[l];
+      VOID_END_RCPP
     }
     // otherwise void derivs
   }
@@ -198,7 +198,8 @@ ADrep TapedEval(Rcpp::Function F, ADrep i) {
   Rcpp::NumericVector i_test(m);
   for (size_t l=0; l<m; l++) i_test[l] = pi[l].Value();
   i_test.attr("dim") = i.attr("dim");
-  Rcpp::NumericVector y_test = F(i_test);
+  Rcpp::NumericVector y_test;
+  if (m>0) y_test = F(i_test); else y_test = F();
   size_t n = LENGTH(y_test);
   // Add to tape
   std::vector<ad> x(pi, pi + m);
@@ -259,7 +260,18 @@ void newton_transform(TMBad::ADFun<>* adf, std::vector<TMBad::Index> random, SEX
   *adf = ans;
   remove_random_parameters(adf, random);
 }
-
+// [[Rcpp::export]]
+void reorder_transform(Rcpp::XPtr<TMBad::ADFun<> > adf, Rcpp::IntegerVector last) {
+  std::vector<TMBad::Index> ord(last.begin(), last.end());
+  ord = zero_based_unique_index(ord, adf->Domain());
+  adf->reorder(ord);
+}
+// [[Rcpp::export]]
+void set_tail_transform(Rcpp::XPtr<TMBad::ADFun<> > adf, Rcpp::IntegerVector last) {
+  std::vector<TMBad::Index> ord(last.begin(), last.end());
+  ord = zero_based_unique_index(ord, adf->Domain());
+  adf->set_tail(ord);
+}
 // Set low-rank tags
 // [[Rcpp::export]]
 ADrep LowRankTag(ADrep x) {

@@ -1,22 +1,22 @@
-##' RTMB: R bindings for 'TMB'
+##' RTMB: R bindings for TMB
 ##'
-##' The package 'RTMB' provides a native R interface for *a subset of*
-##' 'TMB' so you can avoid coding in C++.  'RTMB' only affects the
-##' 'TMB' function 'MakeADFun' that builds the objective function. Once
-##' 'MakeADFun' has been invoked, everything else is \emph{exactly the same}
+##' The RTMB package provides a native R interface for *a subset of*
+##' TMB so you can avoid coding in C++.  RTMB only affects the
+##' TMB function `MakeADFun` that builds the objective function. Once
+##' `MakeADFun` has been invoked, everything else is \emph{exactly the same}
 ##' and \emph{models run as fast} as if coded in C++.
 ##'
-##' @details 'RTMB' offers a greatly simplified interface to 'TMB'. The TMB objective function can now be written entirely in R rather than C++ (\link{TMB-interface}). In addition, we highlight two new simplifications:
-##' 1. For the most cases, simulation testing can be carried out *automatically* without the need to add simulation blocks (\link{Simulation}).
-##' 2. Also, quantile residuals can be obtained without any essential modifications to the objective function (\link{OSA-residuals}).
+##' @details RTMB offers a greatly simplified interface to TMB. The TMB objective function can now be written entirely in R rather than C++ (\link{TMB-interface}). In addition, we highlight two new simplifications:
+##' 1. For most cases, simulation testing can be carried out *automatically* without the need to add simulation blocks (\link{Simulation}).
+##' 2. Quantile residuals can be obtained without any essential modifications to the objective function (\link{OSA-residuals}).
 ##'
 ##' The introduction vignette describes these basic features - see \code{vignette("RTMB-introduction")}.
 ##'
-##' In addition to the usual \link{MakeADFun} interface, 'RTMB' offers a lower level interface to the AD machinery (`MakeTape`). \link{MakeTape} replaces the functionality you would normally get in 'TMB' using C++ functors, such as calculating derivatives inside the objective function.
+##' In addition to the usual \link{MakeADFun} interface, RTMB offers a lower level interface to the AD machinery (`MakeTape`). \code{\link{MakeTape}} replaces the functionality you would normally get in TMB using C++ functors, such as calculating derivatives inside the objective function.
 ##'
 ##' The advanced vignette covers these topics - see \code{vignette("RTMB-advanced")}.
 ##'
-##' @note 'RTMB' relies heavily on the new AD framework 'TMBad' without which this interface would not be possible.
+##' @note RTMB relies heavily on the new AD framework 'TMBad' without which this interface would not be possible.
 ##'
 ##' @rdname RTMB-package
 ##' @name RTMB-package
@@ -51,9 +51,10 @@ NULL
 ##'
 ##' An \code{advector} is a class used behind the scenes to replace
 ##' normal R numeric objects during automatic differentiation. An
-##' \code{advector} has a 'temporary lifetime' and therefore you do not
+##' \code{advector} has a temporary lifetime and therefore you do not
 ##' \emph{see} / \emph{need to know} it as a normal user.
 ##'
+##' @details
 ##' An AD vector (class='advector') is an atomic R vector of 'codes'
 ##' that are internally interpretable as 'AD scalars'. A substantial
 ##' part of R's existing S3 matrix and array functionality can be
@@ -133,6 +134,7 @@ NULL
 ##' - Normal function evaluation 'F(x)' for numeric input.
 ##' - AD evaluation 'F(x)' as part of other tapes.
 ##' - Jacobian calculations using 'F$jacobian(x)'.
+##' - Signal that the next forward pass should drop lazy evaluation and update the entire tape `F$force.update()`.
 ##'
 ##' Transformation:
 ##' - Get new tape representing the Jacobian using `F$jacfun()`.
@@ -142,6 +144,7 @@ NULL
 ##' - Get new tape representing the optimum (minimum) wrt `indices` by `F$newton(indices)`.
 ##' - Get a 'shared pointer' representation of a tape using `F$atomic()`.
 ##' - Get tape of a single node by `F$node(index)` (mainly useful for derivative debugging).
+##' - Reorder tape so selected inputs (indices) and its forward dependencies come as late as possible by `F$reorder(indices)`.
 ##'
 ##' Modification:
 ##' - Simplify internal representation of a tape using `F$simplify()`.
@@ -151,6 +154,7 @@ NULL
 ##' - Get computational graph by `F$graph()`.
 ##' - Print the tape by `F$print()`.
 ##' - Get internal arrays as a `data.frame` by `F$data.frame()`.
+##' - Find out where the tape spends its time by `F$timer()`.
 ##'
 ##' @param f R function
 ##' @param x numeric vector
@@ -182,7 +186,7 @@ NULL
 ##'
 ##' Specific documentation of the functions and arguments should be looked up elsewhere:
 ##' - All S4 methods behave as the corresponding functions in the
-##'   \bold{stats} package. However, some arguements may not be
+##'   \bold{stats} package. However, some arguments may not be
 ##'   implemented in the AD case (e.g. \code{lower-tail}).
 ##' - Other funtions behave as the corresponding TMB versions for
 ##'   which documentation should be looked up online.
@@ -216,12 +220,14 @@ NULL
 ##' @param mode parameter
 ##' @param sd parameter
 ##' @param scale parameter
+##' @param a parameter
+##' @param b parameter
 ##' @param log Logical; Return log density/probability?
 ##' @param logx Log-space input
 ##' @param logy Log-space input
 ##' @rdname Distributions
 ##' @name Distributions
-##' @return In autodiff contexts an object of class \code{"advector"} is returned; Otherwise a standard numeric vector.
+##' @return In autodiff contexts an object of class \code{"advector"} is returned; otherwise a standard numeric vector.
 ##' @examples
 ##' MakeTape( function(x) pnorm(x), x=numeric(5))$jacobian(1:5)
 NULL
@@ -269,7 +275,8 @@ NULL
 
 ##' Simulation
 ##'
-##' An RTMB objective function can be run in 'simulation mode' where standard likelihood evaluation is replaced by corresponding random number generation. This facilitates automatic simulation under some restrictions. Simulations can be obtained directly from the model object by \code{obj$simulate()} or used indirectly via \link{checkConsistency}.
+##' An RTMB objective function can be run in 'simulation mode' where standard likelihood evaluation is replaced by corresponding random number generation. This facilitates automatic simulation under some restrictions, notably regarding the *order of likelihood accumulation* in the user template - see details. Simulations can be obtained directly from the model object by \code{obj$simulate()} or used indirectly via \link{checkConsistency}.
+##' In both cases a simulation is carried out from the *full* model i.e. both *random effects* and *observations* are simulated. The \link{OBS} function is used to mark which data items are observations - see examples.
 ##'
 ##' In simulation mode all log density evaluation, involving either random effects or observations, is interpreted as probability assignment.
 ##'
@@ -283,7 +290,8 @@ NULL
 ##'
 ##' Indirect assignment works for a limited set of easily invertible functions - see \code{methods(class="simref")}.
 ##'
-##' \bold{Simulation order} Note that probability assignments are sequential: All information required to draw a new variable must already be simulated.
+##' \bold{Simulation order} Note that probability assignments are sequential: All information required to draw a new variable must already be simulated. It follows that, for the simulation to work, one cannot assume likelihood accumulation is commutative!
+##'
 ##' Vectorized assignment implicitly occurs elementwise from left to right.
 ##' For example the assignment
 ##'
@@ -307,11 +315,19 @@ NULL
 ##' @rdname Simulation
 ##' @name Simulation
 ##' @examples
-##' s <- simref(4)
-##' s2 <- 2 * s[1:2] + 1
-##' s2[] <- 7
-##' s ## 3 3 NA NA
-##' ## Random walk
+##' ## Basic example simulating response marked by OBS()
+##' func <- function(par) {
+##'   getAll(par, tmbdata)
+##'   y <- OBS(y)
+##'   ans <- -sum(dbinom(y, prob = plogis(a+b*x), size = 1, log = TRUE))
+##' }
+##' set.seed(101)
+##' tmbdata <- list(x = seq(-3, 3, length = 25))
+##' tmbdata$y <- rbinom(25, size = 1, prob = plogis(2 - 0.1*tmbdata$x))
+##' obj <- MakeADFun(func, list(a = 0, b = 0), silent=TRUE)
+##' with(obj, nlminb(par, fn, gr))
+##' obj$simulate()
+##' ## Basic example simulating random effects
 ##' func <- function(p) {
 ##'   u <- p$u
 ##'   ans <- -dnorm(u[1], log=TRUE) ## u[1] ~ N(0,1)
@@ -319,6 +335,11 @@ NULL
 ##' }
 ##' obj <- MakeADFun(func, list(u=numeric(20)), random="u")
 ##' obj$simulate()
+##' ## Demonstrate how a 'simref' object works
+##' s <- simref(4)
+##' s2 <- 2 * s[1:2] + 1
+##' s2[] <- 7
+##' s ## 3 3 NA NA
 NULL
 
 ## FIXME: Tidy the class union names

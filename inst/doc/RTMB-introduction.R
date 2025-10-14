@@ -5,6 +5,9 @@ set.seed(1)
 formals(MakeADFun)$silent <- TRUE
 
 ## -----------------------------------------------------------------------------
+library(RTMB)
+
+## -----------------------------------------------------------------------------
 data(ChickWeight)
 
 ## -----------------------------------------------------------------------------
@@ -101,4 +104,46 @@ obj <- MakeADFun(cmb(f3, ChickWeight), parameters, random=c("a", "b"))
 ## Using a new dataset
 ChickWeightNew <- transform(ChickWeight, weight=log(weight))
 obj <- MakeADFun(cmb(f3, ChickWeightNew), parameters, random=c("a", "b"))
+
+## -----------------------------------------------------------------------------
+f_pred <- function(parms, data) {
+    getAll(data, parms, warn=FALSE)
+    ## Optional (enables extra RTMB features)
+    weight <- OBS(weight)
+    ## Random slopes
+    a %~% dnorm(mean=mua, sd=sda)
+    ## Random intercepts
+    b %~% dnorm(mean=mub, sd=sdb)
+    ## Data
+    predWeight <- a[Chick] * Time + b[Chick]
+    mis <- is.na(weight)                                 ## <-- Get missing responses
+    weight[!mis] %~% dnorm(predWeight[!mis], sd=sdeps)   ## <-- Likelihood of non-missing
+    ## Get predicted weight uncertainties
+    ADREPORT(predWeight[mis])                            ## <-- Only report missing
+}
+
+## -----------------------------------------------------------------------------
+newdata <- data.frame(Time=20:24, Diet="3", Chick="10", weight=NA)
+
+## -----------------------------------------------------------------------------
+augdata <- rbind(ChickWeight, newdata)
+obj <- MakeADFun(cmb(f_pred, augdata), parameters, random=c("a", "b"))
+opt <- nlminb(obj$par, obj$fn, obj$gr)
+sdr <- sdreport(obj)
+cbind(newdata, summary(sdr, select="report"))
+
+## -----------------------------------------------------------------------------
+newdata <- transform(newdata, Chick="51")
+augdata <- rbind(ChickWeight, newdata)
+parameters$a <- rep(0, nlevels(augdata$Chick))
+parameters$b <- rep(0, nlevels(augdata$Chick))
+
+## -----------------------------------------------------------------------------
+par.old <- opt$par
+hessian.old <- optimHess(par.old, obj$fn, obj$gr)
+
+## -----------------------------------------------------------------------------
+obj <- MakeADFun(cmb(f_pred, augdata), parameters, random=c("a", "b"))
+sdr <- sdreport(obj, par.old, hessian.old)
+cbind(newdata, summary(sdr, select="report"))
 

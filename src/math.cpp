@@ -11,7 +11,7 @@ ADrep Arith2(ADrep x,
   size_t nx = x.size(), ny = y.size();
   size_t n = (std::min(nx, ny) > 0 ? std::max(nx, ny) : 0);
   bool do_vectorize =
-    tape_config.ops_vectorize() && (nx==1 || nx==n) && (ny==1 || ny==n);
+    tape_config.ops_vectorize() && (nx==1 || nx==n) && (ny==1 || ny==n) && (n > 1);
   ADrep z(n);
   ad* X = adptr(x);
   ad* Y = adptr(y);
@@ -44,6 +44,9 @@ ADrep Arith2(ADrep x,
   else if (!op.compare("/")) CALL(/)
   else if (!op.compare("^")) {
     for (size_t i=0; i<n; i++) Z[i] = pow(X[i % nx] , Y[i % ny]);
+  }
+  else if (!op.compare("%%")) {
+    for (size_t i=0; i<n; i++) Z[i] = atomic::fmod(X[i % nx] , Y[i % ny]);
   }
   else if (!op.compare("==")) COMPARISON(CondExpEq)
   else if (!op.compare("!=")) COMPARISON(CondExpNe)
@@ -84,7 +87,7 @@ ad rtmb_gamma(ad x) { return exp(lgamma(x)); }
 ADrep Math1(ADrep x, std::string op) {
   size_t n = x.size();
   bool do_vectorize =
-    tape_config.math_vectorize() && n>1;
+    tape_config.math_vectorize() && (n > 1);
   ADrep y(n);
   ad* X = adptr(x); // FIXME: TMBad::ad_segment(const *)
   ad* Y = adptr(y);
@@ -101,6 +104,9 @@ ADrep Math1(ADrep x, std::string op) {
   if (!op.compare("abs")) CALL(fabs);
   else if (!op.compare("sign")) CALL(sign);
   else if (!op.compare("sqrt")) VCALL(sqrt)
+  else if (!op.compare("floor")) CALL(floor);
+  else if (!op.compare("ceiling")) CALL(ceil);
+  else if (!op.compare("trunc")) CALL(trunc);
   else if (!op.compare("exp")) VCALL(exp)
   else if (!op.compare("log")) VCALL(log)
   else if (!op.compare("expm1")) VCALL(expm1)
@@ -290,6 +296,7 @@ Rcpp::RObject SparseArith2(Rcpp::RObject x,
     if (!op.compare("+"))      z = SparseOutput(X + Y);
     else if (!op.compare("-")) z = SparseOutput(X - Y);
     else if (!op.compare("%*%")) z = SparseOutput(X * Y);
+    else if (!op.compare("%x%")) z = SparseOutput(tmbutils::kronecker(X, Y));
     else Rf_error("'%s' not implemented", op.c_str());
   }
   // scalar OP Sparse
@@ -366,36 +373,6 @@ ADrep math_absm(Rcpp::RObject x);
 MATH_MATRIX_FUNCTION(absm)
 
 #undef MATH_MATRIX_FUNCTION
-
-// [[Rcpp::export]]
-ADrep expATv (SEXP AT,
-              ADrep v,
-              ADrep N,
-              Rcpp::List cfg) {
-  if (!is_adsparse(AT)) Rcpp::stop("Expecting adsparse 'AT'");
-  if (!is_adscalar(N)) Rcpp::stop("Expecting adscalar 'N'");
-  // Inputs
-  Eigen::SparseMatrix<ad> AT_ = SparseInput(AT);
-  matrix<ad> v_ = MatrixInput(v);
-  ad N_ = ScalarInput(N);
-  // Configuration parameters
-  sparse_matrix_exponential::config<ad> cfg_;
-#define SET_CONFIG(XXX) if (!Rf_isNull(cfg[#XXX]))      \
-  cfg_.XXX = Rcpp::IntegerVector((SEXP) cfg[#XXX])[0]
-  SET_CONFIG(Nmax);
-  SET_CONFIG(trace);
-  SET_CONFIG(warn);
-#undef SET_CONFIG
-  // Evaluate
-  matrix<ad> ans(v_.rows(), v_.cols());
-  sparse_matrix_exponential::expm_series<ad> F(AT_, N_, cfg_);
-  for (int j=0; j<ans.cols(); j++) {
-    vector<ad> vec = v_.col(j).array();
-    vector<ad> out = F(vec);
-    ans.col(j).array() = out;
-  }
-  return MatrixOutput(ans);
-}
 
 // [[Rcpp::export]]
 ADrep SparseSolve(Rcpp::RObject s, ADrep x) {

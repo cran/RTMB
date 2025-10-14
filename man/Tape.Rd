@@ -17,6 +17,7 @@ MakeTape(f, x)
 \method{print}{Tape}(x, ...)
 
 TapeConfig(
+  ...,
   comparison = c("NA", "forbid", "tape", "allow"),
   atomic = c("NA", "enable", "disable"),
   vectorize = c("NA", "disable", "enable")
@@ -61,6 +62,7 @@ Evaluation:
 \item Normal function evaluation 'F(x)' for numeric input.
 \item AD evaluation 'F(x)' as part of other tapes.
 \item Jacobian calculations using 'F$jacobian(x)'.
+\item Signal that the next forward pass should drop lazy evaluation and update the entire tape \code{F$force.update()}.
 }
 
 Transformation:
@@ -72,6 +74,7 @@ Transformation:
 \item Get new tape representing the optimum (minimum) wrt \code{indices} by \code{F$newton(indices)}.
 \item Get a 'shared pointer' representation of a tape using \code{F$atomic()}.
 \item Get tape of a single node by \code{F$node(index)} (mainly useful for derivative debugging).
+\item Reorder tape so selected inputs (indices) and its forward dependencies come as late as possible by \code{F$reorder(indices)}.
 }
 
 Modification:
@@ -85,6 +88,7 @@ Extract tape information:
 \item Get computational graph by \code{F$graph()}.
 \item Print the tape by \code{F$print()}.
 \item Get internal arrays as a \code{data.frame} by \code{F$data.frame()}.
+\item Find out where the tape spends its time by \code{F$timer()}.
 }
 }
 \section{Methods (by generic)}{
@@ -128,4 +132,18 @@ if (requireNamespace("igraph")) {
 F <- MakeTape(function(i) DataEval( function(i) rivers[i] , i), 1 )
 F(1)
 F(2)
+## DATA_UPDATE example
+## - Pay attention to lazy evaluation!
+## - Use 'force.update()'
+mydat <- 1:4
+fetch <- function() { print("Getting 'mydat'"); .GlobalEnv$mydat }
+F <- MakeTape( function(x) x * sum(DataEval(fetch)), 1 )
+F$reorder() ## Re-order tape for faster execution
+F(1) ## No data update
+F(2) ## No data update
+mydat <- 5:8
+F(1) ## Still no data update !
+F$force.update() ## Signal that data has changed
+F(1) ## data update
+F(2) ## No data update
 }

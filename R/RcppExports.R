@@ -13,6 +13,10 @@ as_advector <- function(x) {
     .Call(`_RTMB_as_advector`, x)
 }
 
+force_update <- function(adf) {
+    invisible(.Call(`_RTMB_force_update`, adf))
+}
+
 SpJacFun <- function(adf) {
     .Call(`_RTMB_SpJacFun`, adf)
 }
@@ -49,16 +53,16 @@ get_df <- function(adf) {
     .Call(`_RTMB_get_df`, adf)
 }
 
+timer <- function(adf, rep = 1L) {
+    .Call(`_RTMB_timer`, adf, rep)
+}
+
 get_node <- function(adf, node) {
     invisible(.Call(`_RTMB_get_node`, adf, node))
 }
 
-set_tape_config <- function(comparison = 0L, atomic = 1L, vectorize = 0L) {
-    .Call(`_RTMB_set_tape_config`, comparison, atomic, vectorize)
-}
-
-get_tape_config <- function() {
-    .Call(`_RTMB_get_tape_config`)
+set_tape_config <- function(matmul = "NA", ops = "NA", math = "NA", sum = "NA", mvnorm = "NA", compare = "NA") {
+    .Call(`_RTMB_set_tape_config`, matmul, ops, math, sum, mvnorm, compare)
 }
 
 compare_allow <- function() {
@@ -95,6 +99,22 @@ ptr_getx <- function(adf) {
 
 ptr_gety <- function(adf) {
     .Call(`_RTMB_ptr_gety`, adf)
+}
+
+distr_besselK <- function(x, nu, expo = FALSE) {
+    .Call(`_RTMB_distr_besselK`, x, nu, expo)
+}
+
+distr_besselI <- function(x, nu, expo = FALSE) {
+    .Call(`_RTMB_distr_besselI`, x, nu, expo)
+}
+
+distr_besselJ <- function(x, nu) {
+    .Call(`_RTMB_distr_besselJ`, x, nu)
+}
+
+distr_besselY <- function(x, nu) {
+    .Call(`_RTMB_distr_besselY`, x, nu)
 }
 
 distr_dexp <- function(x, rate, give_log) {
@@ -209,28 +229,16 @@ distr_qbeta <- function(p, shape1, shape2) {
     .Call(`_RTMB_distr_qbeta`, p, shape1, shape2)
 }
 
-distr_besselK <- function(x, nu) {
-    .Call(`_RTMB_distr_besselK`, x, nu)
-}
-
-distr_besselI <- function(x, nu) {
-    .Call(`_RTMB_distr_besselI`, x, nu)
-}
-
-distr_besselJ <- function(x, nu) {
-    .Call(`_RTMB_distr_besselJ`, x, nu)
-}
-
-distr_besselY <- function(x, nu) {
-    .Call(`_RTMB_distr_besselY`, x, nu)
-}
-
 distr_compois_calc_logZ <- function(loglambda, nu) {
     .Call(`_RTMB_distr_compois_calc_logZ`, loglambda, nu)
 }
 
 distr_compois_calc_loglambda <- function(logmean, nu) {
     .Call(`_RTMB_distr_compois_calc_loglambda`, logmean, nu)
+}
+
+distr_lbeta <- function(a, b) {
+    .Call(`_RTMB_distr_lbeta`, a, b)
 }
 
 distr_logspace_add <- function(logx, logy) {
@@ -243,6 +251,10 @@ distr_logspace_sub <- function(logx, logy) {
 
 distr_rcompois <- function(loglambda, nu) {
     .Call(`_RTMB_distr_rcompois`, loglambda, nu)
+}
+
+expATv <- function(AT, v, N, C, cfg, cache) {
+    .Call(`_RTMB_expATv`, AT, v, N, C, cfg, cache)
 }
 
 ip2D <- function(data, x_range, y_range, con) {
@@ -321,10 +333,6 @@ math_absm <- function(x) {
     .Call(`_RTMB_math_absm`, x)
 }
 
-expATv <- function(AT, v, N, cfg) {
-    .Call(`_RTMB_expATv`, AT, v, N, cfg)
-}
-
 SparseSolve <- function(s, x) {
     .Call(`_RTMB_SparseSolve`, s, x)
 }
@@ -335,6 +343,14 @@ fft_complex <- function(x, dim, inverse = FALSE) {
 
 TapedEval <- function(F, i) {
     .Call(`_RTMB_TapedEval`, F, i)
+}
+
+reorder_transform <- function(adf, last) {
+    invisible(.Call(`_RTMB_reorder_transform`, adf, last))
+}
+
+set_tail_transform <- function(adf, last) {
+    invisible(.Call(`_RTMB_set_tail_transform`, adf, last))
 }
 
 LowRankTag <- function(x) {
@@ -351,5 +367,21 @@ TermsZero <- function(adf, setZero) {
 
 InvPersistent <- function(adf, setPers) {
     invisible(.Call(`_RTMB_InvPersistent`, adf, setPers))
+}
+
+subset_ad <- function(x, i) {
+    .Call(`_RTMB_subset_ad`, x, i)
+}
+
+findInterval_ad <- function(x, i) {
+    .Call(`_RTMB_findInterval_ad`, x, i)
+}
+
+order_ad <- function(x) {
+    .Call(`_RTMB_order_ad`, x)
+}
+
+sort_ad <- function(x) {
+    .Call(`_RTMB_sort_ad`, x)
 }
 
