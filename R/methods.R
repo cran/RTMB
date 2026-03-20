@@ -338,7 +338,7 @@ setMethod("qlogis", c("advector", "missing", "missing", "missing", "missing"),
 ## - However, matrix construction has issues
 
 ##' @describeIn ADconstruct Equivalent of \link[base]{diag}
-##' @param x As \link[base]{diag}
+##' @param x See \link[base]{diag}.
 ##' @return Object of class \code{"advector"} with a dimension attribute.
 setMethod("diag", signature(x="advector", nrow="ANY", ncol="ANY"),
           function(x, nrow, ncol) {
@@ -352,11 +352,7 @@ setMethod("diag", signature(x="advector", nrow="ANY", ncol="ANY"),
           })
 
 ##' @describeIn ADconstruct Equivalent of \link[base]{matrix}
-##' @param data As \link[base]{matrix}
-##' @param nrow As \link[base]{matrix}
-##' @param ncol As \link[base]{matrix}
-##' @param byrow As \link[base]{matrix}
-##' @param dimnames As \link[base]{matrix}
+##' @param data,nrow,ncol,byrow,dimnames See \link[base]{matrix}.
 setMethod("matrix", signature(data="advector"),
           function(data, nrow, ncol, byrow, dimnames) {
               ans <- callNextMethod()
@@ -371,10 +367,7 @@ setMethod("matrix", signature(data="num."),
               ans
           })
 ##' @describeIn ADapply As \link[base]{apply}
-##' @param X As \link[base]{apply}
-##' @param MARGIN As \link[base]{apply}
-##' @param FUN As \link[base]{apply}
-##' @param ... As \link[base]{apply}
+##' @param X,MARGIN,FUN,... See \link[base]{apply}
 ##' @return Object of class \code{"advector"} with a dimension attribute.
 setMethod("apply", signature(X="advector"),
           function (X, MARGIN, FUN, ...)  {
@@ -384,8 +377,7 @@ setMethod("apply", signature(X="advector"),
               ans
           })
 ##' @describeIn ADapply As \link[base]{sapply}
-##' @param simplify As \link[base]{sapply}
-##' @param USE.NAMES As \link[base]{sapply}
+##' @param simplify,USE.NAMES See \link[base]{sapply}
 setMethod("sapply", signature(X="ANY"),
           function (X, FUN, ..., simplify = TRUE, USE.NAMES = TRUE) {
               ans <- base::sapply(X, FUN, ..., simplify = FALSE, USE.NAMES = TRUE)
@@ -398,6 +390,49 @@ setMethod("sapply", signature(X="ANY"),
               }
               ans
           })
+
+## Internal for now
+mapply <- function(FUN, ..., MoreArgs = NULL, SIMPLIFY = TRUE, USE.NAMES = TRUE) {
+  if (!ad_context() || !SIMPLIFY) {
+    base::mapply(FUN = FUN, ..., MoreArgs = MoreArgs, SIMPLIFY = SIMPLIFY, USE.NAMES = USE.NAMES)
+  } else {
+    args <- list(...)
+    args1 <- lapply(args, function(x) x[[1]])
+    args1 <- lapply(args1, function(x) if (inherits(x, "advector")) getValues(x) else x)
+    F <- MakeTape(function(args) do.call("FUN", c(args, MoreArgs)) , args1)
+    ptr <- .pointer(environment(F)$mod)
+    list_reshape <- function(li) {
+      if (!is.list(li)) return(list(li))
+      x <- do.call("cbind", li)
+      split(x, row(x))
+    }
+    args <- lapply(args, list_reshape)
+    args <- unlist(args, FALSE, FALSE)
+    ad_mapply(ptr, lapply(args, advector))
+  }
+}
+##' @describeIn ADapply As \link[base]{Vectorize}
+##' @param vectorize.args,SIMPLIFY See \link[base]{Vectorize}. `USE.NAMES` is currently ignored by AD version.
+##' @details The `Vectorize` function is especially fast in RTMB, and recommended to be used to speed up long computations where tape construction is a bottleneck.
+##' @examples
+##' f <- Vectorize(function(x) integrate(dnorm, -Inf, x)$value)
+##' F <- MakeTape(f, numeric(1e3))
+setMethod("Vectorize", signature(FUN="ANY"),
+          function (FUN, vectorize.args, SIMPLIFY, USE.NAMES) {
+            if (missing(vectorize.args)) {
+              ## Copied from base::Vectorize
+              arg.names <- as.list(formals(FUN))
+              arg.names[["..."]] <- NULL
+              vectorize.args <- names(arg.names)
+            }
+            VFUN <- base::Vectorize(FUN, vectorize.args, SIMPLIFY, USE.NAMES)
+            ## Overload mapply
+            env <- environment(VFUN)
+            env$mapply <- mapply
+            VFUN
+          })
+## Fix: no visible binding for global variable ‘arg.names’
+utils::globalVariables("arg.names")
 
 ##' @describeIn ADvector Equivalent of \link[base]{ifelse}
 ##' @param test \code{logical} vector
@@ -605,6 +640,22 @@ setMethod("dgamma",
             dgamma(x=x, shape=shape, scale=1/rate, log=log)
           })
 
+## pgamma patch: Make it work with 'rate' argument
+##' @describeIn Distributions AD implementation of \link[stats]{pgamma}
+setMethod("pgamma",
+          signature(q = "ad", shape = "ad", rate = "ad", scale = "missing", lower.tail = "missing", log.p = "missing"),
+          function( q, shape, rate ) {
+            pgamma(q=q, shape=shape, scale=1/rate)
+          })
+
+## qgamma patch: Make it work with 'rate' argument
+##' @describeIn Distributions AD implementation of \link[stats]{qgamma}
+setMethod("qgamma",
+          signature(p = "ad", shape = "ad", rate = "ad", scale = "missing", lower.tail = "missing", log.p = "missing"),
+          function( p, shape, rate ) {
+            qgamma(p=p, shape=shape, scale=1/rate)
+          })
+
 ################################################################################
 
 ##' @describeIn Distributions AD implementation of \link[stats]{pnbinom}
@@ -615,19 +666,128 @@ setMethod("pnbinom",
           })
 
 ################################################################################
+
+##' @describeIn Distributions General implementation of \link[stats]{dchisq} that works for all RTMB evaluation modes (\link{advector}, \link{Simulation}, \link{OSA-residuals}).
+setMethod("dchisq",
+          signature(x = "ANY", df = "ANY", ncp = "missing", log = "ANY"),
+          function(x, df, log) {
+              dgamma(x=x, shape=df/2, scale=2, log=log)
+          })
+##' @describeIn Distributions Standard numeric evaluation falls back on the stats version.
+setMethod("dchisq",
+          signature(x = "num", df = "num", ncp = "num.", log = "ANY"),
+          function(x, df, ncp, log) {
+              stats::dchisq(x=x, df=df, ncp=ncp, log=log)
+          })
+
+################################################################################
+
+##' @describeIn Distributions General implementation of \link[stats]{pchisq} that works for all RTMB evaluation modes (\link{advector}, \link{Simulation}, \link{OSA-residuals}).
+setMethod("pchisq",
+          signature(q = "ANY", df = "ANY", ncp = "missing", lower.tail = "missing", log.p = "missing"),
+          function(q, df) {
+              pgamma(q=q, shape=df/2, scale=2)
+          })
+##' @describeIn Distributions Standard numeric evaluation falls back on the stats version.
+setMethod("pchisq",
+          signature(q = "num", df = "num", ncp = "num.", lower.tail = "missing", log.p = "missing"),
+          function(q, df, ncp) {
+              stats::pchisq(q=q, df=df, ncp=ncp)
+          })
+
+################################################################################
+
+##' @describeIn Distributions General implementation of \link[stats]{qchisq} that works for all RTMB evaluation modes (\link{advector}, \link{Simulation}, \link{OSA-residuals}).
+setMethod("qchisq",
+          signature(p = "ANY", df = "ANY", ncp = "missing", lower.tail = "missing", log.p = "missing"),
+          function(p, df) {
+              qgamma(p=p, shape=df/2, scale=2)
+          })
+##' @describeIn Distributions Standard numeric evaluation falls back on the stats version.
+setMethod("qchisq",
+          signature(p = "num", df = "num", ncp = "num.", lower.tail = "missing", log.p = "missing"),
+          function(p, df, ncp) {
+              stats::qchisq(p=p, df=df, ncp=ncp)
+          })
+
+################################################################################
+
+##' @describeIn Distributions AD implementation of \link[stats]{pnorm}
+setMethod("pnorm",
+          signature(q = "ad", mean = "ad.", sd = "ad.", lower.tail = "ANY", log.p = "ANY"),
+          function(q, mean, sd, lower.tail, log.p) {
+            q <- advector ( q )
+            mean <- advector ( mean )
+            sd <- advector ( sd )
+            if (!log.p) {
+              ans <- distr_pnorm (q, mean, sd)
+              if (!lower.tail) ans <- 1 - ans
+            } else {
+              q <- (q - mean) / sd
+              ans <- distr_log_pnorm (q, lower.tail)
+            }
+            ans
+          })
+##' @describeIn Distributions Default method
+setMethod("pnorm",
+          signature(q = "num", mean = "num.", sd = "num.", lower.tail = "ANY", log.p = "ANY"),
+          function(q, mean, sd, lower.tail, log.p) {
+            stats::pnorm( q=q, mean=mean, sd=sd, lower.tail, log.p )
+          })
+
+################################################################################
 ## Discrete AD methods
 ################################################################################
 
 ##' @describeIn ADvector Taped sorting of an AD vector
 ##' @examples MakeTape(sort, numeric(3))
 setMethod("sort", "advector", function(x) sort_ad(x))
-## setGeneric("order", signature = "...")
-## setMethod("order", c("advector"), function(...) order_ad(...) + 1)
+##' @describeIn ADvector Taped ordering of an AD vector
+##' @examples MakeTape(order, numeric(3))
+##' @param na.last missing
+##' @param decreasing missing
+##' @param method missing
+setMethod("order",
+          c(na.last="missing", decreasing="missing", method="missing"),
+          function(...) {
+            z <- list(...)
+            ad.case <- any(unlist(lapply(z, inherits, "advector")))
+            if (ad.case) {
+              z <- lapply(z, advector)
+              o <- order_ad(z[[length(z)]]) ## zero-based
+              while(length(z <- z[-length(z)])) {
+                x <- z[[length(z)]]
+                o <- subset_ad(o, order_ad(subset_ad(x, o))) ## zero-based
+              }
+              o + 1
+            } else {
+              base::order(...)
+            }
+          })
 ##' @describeIn ADvector Taped subsetting of an AD vector
 ##' @examples MakeTape(function(x) AD(rivers)[x], 1:3)
 ##' @param i Variable indices for taped subset
 setMethod("[", c("advector", "advector"), function(x, i) subset_ad(x, i-1))
+
+callFindIntervalAD <- eval({
+  args <- paste(names(formals(findInterval)), collapse=", ")
+  parse(text=paste("function(", args, ") find_interval_ad(" , args , ")"))[[1]]
+})
 ##' @describeIn ADvector Taped interval finding of an AD vector
 ##' MakeTape(function(x) findInterval(x, AD(0:10)), 1:3)
 ##' @param vec Sorted vector defining the intervals to lookup
-setMethod("findInterval", c("advector", "advector"), function(x, vec) findInterval_ad(x, vec) + 1)
+##' @param rightmost.closed,all.inside,left.open,checkSorted,checkNA See \link[base]{findInterval}.
+setMethod("findInterval",
+          c("advector", "advector"),
+          callFindIntervalAD
+          )
+find_interval_ad <- function(x, vec, ...) {
+  ix <- seq.int(from = 1L, length.out=length(x))
+  iv <- seq.int(from = length(x) + 1L, length.out=length(vec))
+  f <- function(xvec) {
+    x <- xvec[ix]
+    vec <- xvec[iv]
+    base::findInterval(x, vec, ...)
+  }
+  DataEval(f, c(x, vec))
+}

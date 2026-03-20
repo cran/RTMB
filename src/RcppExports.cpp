@@ -167,6 +167,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// timer_total
+Rcpp::NumericVector timer_total(Rcpp::XPtr<TMBad::ADFun<> > adf, int rep);
+RcppExport SEXP _RTMB_timer_total(SEXP adfSEXP, SEXP repSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
+    Rcpp::traits::input_parameter< int >::type rep(repSEXP);
+    rcpp_result_gen = Rcpp::wrap(timer_total(adf, rep));
+    return rcpp_result_gen;
+END_RCPP
+}
 // get_node
 void get_node(Rcpp::XPtr<TMBad::ADFun<> > adf, int node);
 RcppExport SEXP _RTMB_get_node(SEXP adfSEXP, SEXP nodeSEXP) {
@@ -179,18 +191,19 @@ BEGIN_RCPP
 END_RCPP
 }
 // set_tape_config
-Rcpp::List set_tape_config(std::string matmul, std::string ops, std::string math, std::string sum, std::string mvnorm, std::string compare);
-RcppExport SEXP _RTMB_set_tape_config(SEXP matmulSEXP, SEXP opsSEXP, SEXP mathSEXP, SEXP sumSEXP, SEXP mvnormSEXP, SEXP compareSEXP) {
+Rcpp::List set_tape_config(std::string matmul, std::string ops, std::string math, std::string sparse, std::string sum, std::string mvnorm, std::string compare);
+RcppExport SEXP _RTMB_set_tape_config(SEXP matmulSEXP, SEXP opsSEXP, SEXP mathSEXP, SEXP sparseSEXP, SEXP sumSEXP, SEXP mvnormSEXP, SEXP compareSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< std::string >::type matmul(matmulSEXP);
     Rcpp::traits::input_parameter< std::string >::type ops(opsSEXP);
     Rcpp::traits::input_parameter< std::string >::type math(mathSEXP);
+    Rcpp::traits::input_parameter< std::string >::type sparse(sparseSEXP);
     Rcpp::traits::input_parameter< std::string >::type sum(sumSEXP);
     Rcpp::traits::input_parameter< std::string >::type mvnorm(mvnormSEXP);
     Rcpp::traits::input_parameter< std::string >::type compare(compareSEXP);
-    rcpp_result_gen = Rcpp::wrap(set_tape_config(matmul, ops, math, sum, mvnorm, compare));
+    rcpp_result_gen = Rcpp::wrap(set_tape_config(matmul, ops, math, sparse, sum, mvnorm, compare));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -201,6 +214,18 @@ BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     rcpp_result_gen = Rcpp::wrap(compare_allow());
+    return rcpp_result_gen;
+END_RCPP
+}
+// ad_mapply
+ADrep ad_mapply(Rcpp::XPtr<TMBad::ADFun<> > tp, Rcpp::List args);
+RcppExport SEXP _RTMB_ad_mapply(SEXP tpSEXP, SEXP argsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type tp(tpSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type args(argsSEXP);
+    rcpp_result_gen = Rcpp::wrap(ad_mapply(tp, args));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -235,6 +260,27 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< ADrep >::type x(xSEXP);
     rcpp_result_gen = Rcpp::wrap(independent(x));
     return rcpp_result_gen;
+END_RCPP
+}
+// resolve_refs
+ADrep resolve_refs(Rcpp::XPtr<TMBad::ADFun<> > adf);
+RcppExport SEXP _RTMB_resolve_refs(SEXP adfSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
+    rcpp_result_gen = Rcpp::wrap(resolve_refs(adf));
+    return rcpp_result_gen;
+END_RCPP
+}
+// decompose_refs
+void decompose_refs(Rcpp::XPtr<TMBad::ADFun<> > adf);
+RcppExport SEXP _RTMB_decompose_refs(SEXP adfSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
+    decompose_refs(adf);
+    return R_NilValue;
 END_RCPP
 }
 // getValues
@@ -338,6 +384,19 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< ADrep >::type x(xSEXP);
     Rcpp::traits::input_parameter< ADrep >::type nu(nuSEXP);
     rcpp_result_gen = Rcpp::wrap(distr_besselY(x, nu));
+    return rcpp_result_gen;
+END_RCPP
+}
+// Branch
+ADrep Branch(Rcpp::XPtr<TMBad::ADFun<> > f, Rcpp::XPtr<TMBad::ADFun<> > g, ADrep x);
+RcppExport SEXP _RTMB_Branch(SEXP fSEXP, SEXP gSEXP, SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type f(fSEXP);
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type g(gSEXP);
+    Rcpp::traits::input_parameter< ADrep >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(Branch(f, g, x));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -578,19 +637,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// distr_pnorm
-ADrep distr_pnorm(ADrep q, ADrep mean, ADrep sd);
-RcppExport SEXP _RTMB_distr_pnorm(SEXP qSEXP, SEXP meanSEXP, SEXP sdSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< ADrep >::type q(qSEXP);
-    Rcpp::traits::input_parameter< ADrep >::type mean(meanSEXP);
-    Rcpp::traits::input_parameter< ADrep >::type sd(sdSEXP);
-    rcpp_result_gen = Rcpp::wrap(distr_pnorm(q, mean, sd));
-    return rcpp_result_gen;
-END_RCPP
-}
 // distr_pgamma
 ADrep distr_pgamma(ADrep q, ADrep shape, ADrep scale);
 RcppExport SEXP _RTMB_distr_pgamma(SEXP qSEXP, SEXP shapeSEXP, SEXP scaleSEXP) {
@@ -803,6 +849,19 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::List >::type cfg(cfgSEXP);
     Rcpp::traits::input_parameter< Rcpp::RObject >::type cache(cacheSEXP);
     rcpp_result_gen = Rcpp::wrap(expATv(AT, v, N, C, cfg, cache));
+    return rcpp_result_gen;
+END_RCPP
+}
+// bisect_atom
+ADrep bisect_atom(Rcpp::XPtr<TMBad::ADFun<> > adf, ADrep x_, Rcpp::List cfg);
+RcppExport SEXP _RTMB_bisect_atom(SEXP adfSEXP, SEXP x_SEXP, SEXP cfgSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
+    Rcpp::traits::input_parameter< ADrep >::type x_(x_SEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type cfg(cfgSEXP);
+    rcpp_result_gen = Rcpp::wrap(bisect_atom(adf, x_, cfg));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1109,6 +1168,31 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// distr_log_pnorm
+ADrep distr_log_pnorm(ADrep q, bool lower_tail);
+RcppExport SEXP _RTMB_distr_log_pnorm(SEXP qSEXP, SEXP lower_tailSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< ADrep >::type q(qSEXP);
+    Rcpp::traits::input_parameter< bool >::type lower_tail(lower_tailSEXP);
+    rcpp_result_gen = Rcpp::wrap(distr_log_pnorm(q, lower_tail));
+    return rcpp_result_gen;
+END_RCPP
+}
+// distr_pnorm
+ADrep distr_pnorm(ADrep q, ADrep mean, ADrep sd);
+RcppExport SEXP _RTMB_distr_pnorm(SEXP qSEXP, SEXP meanSEXP, SEXP sdSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< ADrep >::type q(qSEXP);
+    Rcpp::traits::input_parameter< ADrep >::type mean(meanSEXP);
+    Rcpp::traits::input_parameter< ADrep >::type sd(sdSEXP);
+    rcpp_result_gen = Rcpp::wrap(distr_pnorm(q, mean, sd));
+    return rcpp_result_gen;
+END_RCPP
+}
 // Term
 SEXP Term(const SEXP x_);
 RcppExport SEXP _RTMB_Term(SEXP x_SEXP) {
@@ -1188,6 +1272,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// ad_uniroot
+ADrep ad_uniroot(Rcpp::XPtr<TMBad::ADFun<> > adf, double a, double b, ADrep parms, Rcpp::List cfg);
+RcppExport SEXP _RTMB_ad_uniroot(SEXP adfSEXP, SEXP aSEXP, SEXP bSEXP, SEXP parmsSEXP, SEXP cfgSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
+    Rcpp::traits::input_parameter< double >::type a(aSEXP);
+    Rcpp::traits::input_parameter< double >::type b(bSEXP);
+    Rcpp::traits::input_parameter< ADrep >::type parms(parmsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type cfg(cfgSEXP);
+    rcpp_result_gen = Rcpp::wrap(ad_uniroot(adf, a, b, parms, cfg));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 RcppExport SEXP _rcpp_module_boot_mod_adfun();
 
@@ -1207,12 +1306,16 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_get_graph", (DL_FUNC) &_RTMB_get_graph, 1},
     {"_RTMB_get_df", (DL_FUNC) &_RTMB_get_df, 1},
     {"_RTMB_timer", (DL_FUNC) &_RTMB_timer, 2},
+    {"_RTMB_timer_total", (DL_FUNC) &_RTMB_timer_total, 2},
     {"_RTMB_get_node", (DL_FUNC) &_RTMB_get_node, 2},
-    {"_RTMB_set_tape_config", (DL_FUNC) &_RTMB_set_tape_config, 6},
+    {"_RTMB_set_tape_config", (DL_FUNC) &_RTMB_set_tape_config, 7},
     {"_RTMB_compare_allow", (DL_FUNC) &_RTMB_compare_allow, 0},
+    {"_RTMB_ad_mapply", (DL_FUNC) &_RTMB_ad_mapply, 2},
     {"_RTMB_advec", (DL_FUNC) &_RTMB_advec, 1},
     {"_RTMB_dependent", (DL_FUNC) &_RTMB_dependent, 1},
     {"_RTMB_independent", (DL_FUNC) &_RTMB_independent, 1},
+    {"_RTMB_resolve_refs", (DL_FUNC) &_RTMB_resolve_refs, 1},
+    {"_RTMB_decompose_refs", (DL_FUNC) &_RTMB_decompose_refs, 1},
     {"_RTMB_getValues", (DL_FUNC) &_RTMB_getValues, 1},
     {"_RTMB_getVariables", (DL_FUNC) &_RTMB_getVariables, 1},
     {"_RTMB_dbgprint", (DL_FUNC) &_RTMB_dbgprint, 1},
@@ -1222,6 +1325,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_distr_besselI", (DL_FUNC) &_RTMB_distr_besselI, 3},
     {"_RTMB_distr_besselJ", (DL_FUNC) &_RTMB_distr_besselJ, 2},
     {"_RTMB_distr_besselY", (DL_FUNC) &_RTMB_distr_besselY, 2},
+    {"_RTMB_Branch", (DL_FUNC) &_RTMB_Branch, 3},
     {"_RTMB_distr_dexp", (DL_FUNC) &_RTMB_distr_dexp, 3},
     {"_RTMB_distr_dweibull", (DL_FUNC) &_RTMB_distr_dweibull, 4},
     {"_RTMB_distr_dbinom", (DL_FUNC) &_RTMB_distr_dbinom, 4},
@@ -1239,7 +1343,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_distr_dpois", (DL_FUNC) &_RTMB_distr_dpois, 3},
     {"_RTMB_distr_dgamma", (DL_FUNC) &_RTMB_distr_dgamma, 4},
     {"_RTMB_distr_dlgamma", (DL_FUNC) &_RTMB_distr_dlgamma, 4},
-    {"_RTMB_distr_pnorm", (DL_FUNC) &_RTMB_distr_pnorm, 3},
     {"_RTMB_distr_pgamma", (DL_FUNC) &_RTMB_distr_pgamma, 3},
     {"_RTMB_distr_ppois", (DL_FUNC) &_RTMB_distr_ppois, 2},
     {"_RTMB_distr_pexp", (DL_FUNC) &_RTMB_distr_pexp, 2},
@@ -1257,6 +1360,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_distr_logspace_sub", (DL_FUNC) &_RTMB_distr_logspace_sub, 2},
     {"_RTMB_distr_rcompois", (DL_FUNC) &_RTMB_distr_rcompois, 2},
     {"_RTMB_expATv", (DL_FUNC) &_RTMB_expATv, 6},
+    {"_RTMB_bisect_atom", (DL_FUNC) &_RTMB_bisect_atom, 3},
     {"_RTMB_ip2D", (DL_FUNC) &_RTMB_ip2D, 4},
     {"_RTMB_ip2D_eval_num", (DL_FUNC) &_RTMB_ip2D_eval_num, 3},
     {"_RTMB_ip2D_eval_ad", (DL_FUNC) &_RTMB_ip2D_eval_ad, 3},
@@ -1282,6 +1386,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_reorder_transform", (DL_FUNC) &_RTMB_reorder_transform, 2},
     {"_RTMB_set_tail_transform", (DL_FUNC) &_RTMB_set_tail_transform, 2},
     {"_RTMB_LowRankTag", (DL_FUNC) &_RTMB_LowRankTag, 1},
+    {"_RTMB_distr_log_pnorm", (DL_FUNC) &_RTMB_distr_log_pnorm, 2},
+    {"_RTMB_distr_pnorm", (DL_FUNC) &_RTMB_distr_pnorm, 3},
     {"_RTMB_Term", (DL_FUNC) &_RTMB_Term, 1},
     {"_RTMB_TermsZero", (DL_FUNC) &_RTMB_TermsZero, 2},
     {"_RTMB_InvPersistent", (DL_FUNC) &_RTMB_InvPersistent, 2},
@@ -1289,6 +1395,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_findInterval_ad", (DL_FUNC) &_RTMB_findInterval_ad, 2},
     {"_RTMB_order_ad", (DL_FUNC) &_RTMB_order_ad, 1},
     {"_RTMB_sort_ad", (DL_FUNC) &_RTMB_sort_ad, 1},
+    {"_RTMB_ad_uniroot", (DL_FUNC) &_RTMB_ad_uniroot, 5},
     {"_rcpp_module_boot_mod_adfun", (DL_FUNC) &_rcpp_module_boot_mod_adfun, 0},
     {NULL, NULL, 0}
 };

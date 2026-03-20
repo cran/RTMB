@@ -57,16 +57,24 @@ timer <- function(adf, rep = 1L) {
     .Call(`_RTMB_timer`, adf, rep)
 }
 
+timer_total <- function(adf, rep = 1L) {
+    .Call(`_RTMB_timer_total`, adf, rep)
+}
+
 get_node <- function(adf, node) {
     invisible(.Call(`_RTMB_get_node`, adf, node))
 }
 
-set_tape_config <- function(matmul = "NA", ops = "NA", math = "NA", sum = "NA", mvnorm = "NA", compare = "NA") {
-    .Call(`_RTMB_set_tape_config`, matmul, ops, math, sum, mvnorm, compare)
+set_tape_config <- function(matmul = "NA", ops = "NA", math = "NA", sparse = "NA", sum = "NA", mvnorm = "NA", compare = "NA") {
+    .Call(`_RTMB_set_tape_config`, matmul, ops, math, sparse, sum, mvnorm, compare)
 }
 
 compare_allow <- function() {
     .Call(`_RTMB_compare_allow`)
+}
+
+ad_mapply <- function(tp, args) {
+    .Call(`_RTMB_ad_mapply`, tp, args)
 }
 
 advec <- function(x) {
@@ -79,6 +87,14 @@ dependent <- function(x) {
 
 independent <- function(x) {
     .Call(`_RTMB_independent`, x)
+}
+
+resolve_refs <- function(adf) {
+    .Call(`_RTMB_resolve_refs`, adf)
+}
+
+decompose_refs <- function(adf) {
+    invisible(.Call(`_RTMB_decompose_refs`, adf))
 }
 
 getValues <- function(x) {
@@ -115,6 +131,10 @@ distr_besselJ <- function(x, nu) {
 
 distr_besselY <- function(x, nu) {
     .Call(`_RTMB_distr_besselY`, x, nu)
+}
+
+Branch <- function(f, g, x) {
+    .Call(`_RTMB_Branch`, f, g, x)
 }
 
 distr_dexp <- function(x, rate, give_log) {
@@ -185,10 +205,6 @@ distr_dlgamma <- function(x, shape, scale, give_log) {
     .Call(`_RTMB_distr_dlgamma`, x, shape, scale, give_log)
 }
 
-distr_pnorm <- function(q, mean, sd) {
-    .Call(`_RTMB_distr_pnorm`, q, mean, sd)
-}
-
 distr_pgamma <- function(q, shape, scale) {
     .Call(`_RTMB_distr_pgamma`, q, shape, scale)
 }
@@ -255,6 +271,10 @@ distr_rcompois <- function(loglambda, nu) {
 
 expATv <- function(AT, v, N, C, cfg, cache) {
     .Call(`_RTMB_expATv`, AT, v, N, C, cfg, cache)
+}
+
+bisect_atom <- function(adf, x_, cfg) {
+    .Call(`_RTMB_bisect_atom`, adf, x_, cfg)
 }
 
 ip2D <- function(data, x_range, y_range, con) {
@@ -357,6 +377,14 @@ LowRankTag <- function(x) {
     .Call(`_RTMB_LowRankTag`, x)
 }
 
+distr_log_pnorm <- function(q, lower_tail = TRUE) {
+    .Call(`_RTMB_distr_log_pnorm`, q, lower_tail)
+}
+
+distr_pnorm <- function(q, mean, sd) {
+    .Call(`_RTMB_distr_pnorm`, q, mean, sd)
+}
+
 Term <- function(x_) {
     .Call(`_RTMB_Term`, x_)
 }
@@ -383,5 +411,9 @@ order_ad <- function(x) {
 
 sort_ad <- function(x) {
     .Call(`_RTMB_sort_ad`, x)
+}
+
+ad_uniroot <- function(adf, a, b, parms, cfg) {
+    .Call(`_RTMB_ad_uniroot`, adf, a, b, parms, cfg)
 }
 

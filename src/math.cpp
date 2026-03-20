@@ -22,7 +22,7 @@ ADrep Arith2(ADrep x,
       for (size_t i=0; i<n; i++) Z[i] = X[i % nx] OP Y[i % ny]; \
     } else {                                                    \
       TMBad::ad_segment S =                                     \
-        TMBad::ad_segment(X, nx) OP TMBad::ad_segment(Y, ny);   \
+        ad_segment(x) OP ad_segment(y);                         \
       for (size_t i=0; i<n; i++) Z[i] = S[i];                   \
     }                                                           \
   }
@@ -54,7 +54,7 @@ ADrep Arith2(ADrep x,
   else if (!op.compare("<=")) COMPARISON(CondExpLe)
   else if (!op.compare(">"))  COMPARISON(CondExpGt)
   else if (!op.compare("<"))  COMPARISON(CondExpLt)
-  else Rf_error("'%s' not implemented", op.c_str());
+  else Rcpp::stop("'%s' not implemented", op.c_str());
 #undef CALL
   // Object determining attrib of result.
   // FIXME: Not quite accurate - check what R src does
@@ -96,7 +96,7 @@ ADrep Math1(ADrep x, std::string op) {
   {                                                             \
     if (!do_vectorize) { CALL(OP); }                            \
     else {                                                      \
-      TMBad::ad_segment S = OP( TMBad::ad_segment(X, n) );      \
+      TMBad::ad_segment S = OP( ad_segment(x) );                \
       for (size_t i=0; i<n; i++) Y[i] = S[i];                   \
     }                                                           \
   }
@@ -132,7 +132,7 @@ ADrep Math1(ADrep x, std::string op) {
   else if (!op.compare("cumprod")) {
     if (n > 0) { Y[0] = X[0]; CUMC(*); }
   }
-  else Rf_error("'%s' not implemented", op.c_str());
+  else Rcpp::stop("'%s' not implemented", op.c_str());
 #undef CALL
 #undef CUMC
   SHALLOW_DUPLICATE_ATTRIB(y, x);
@@ -166,7 +166,7 @@ ADrep Reduce1(ADrep x, std::string op) {
     if ( !tape_config.sum_vectorize() ) {
       ans = 0.; REDUCE(+);
     } else {
-      ans = TMBad::sum(TMBad::ad_segment(X, n));
+      ans = TMBad::sum(ad_segment(x));
     }
   } else if (!op.compare("*")) {
     ans = 1.; REDUCE(*);
@@ -177,7 +177,7 @@ ADrep Reduce1(ADrep x, std::string op) {
     if (n == 0) Rcpp::stop("Length must be positive");
     ans = X[0]; REDUCE2(TMBad::max);
   }
-  else Rf_error("'%s' not implemented", op.c_str());
+  else Rcpp::stop("'%s' not implemented", op.c_str());
 #undef REDUCE
 #undef REDUCE2
   return y;
@@ -284,6 +284,28 @@ ADrep dgmrf0 (ADrep x,
   return colApply(x, nldens, give_log);
 }
 
+ADrep SPAX(Rcpp::RObject A,
+           ADrep x) {
+  using sparse_matrix_exponential::SpAxOp;
+  typedef TMBad::global::Complete<SpAxOp<ad> > SPATX_t;
+  SPATX_t* multiply;
+  // Cache operator with pattern
+  if (!A.hasAttribute("SPATX")) {
+    Eigen::SparseMatrix<ad> S = SparseInput(A);
+    multiply = new SPATX_t(S);
+    SEXP ptr = Rcpp::XPtr<SPATX_t>(multiply);
+    A.attr("SPATX") = ptr;
+  } else {
+    SEXP ptr = A.attr("SPATX");
+    multiply = Rcpp::XPtr<SPATX_t> (ptr);
+  }
+  // Get ad segments
+  TMBad::ad_segment Ax = ad_segment(Rcpp::RObject(A.slot("x")));
+  TMBad::ad_segment xx = ad_segment(x);
+  // Call
+  return (*multiply)(Ax, xx);
+}
+
 // [[Rcpp::export]]
 Rcpp::RObject SparseArith2(Rcpp::RObject x,
                            Rcpp::RObject y,
@@ -297,14 +319,14 @@ Rcpp::RObject SparseArith2(Rcpp::RObject x,
     else if (!op.compare("-")) z = SparseOutput(X - Y);
     else if (!op.compare("%*%")) z = SparseOutput(X * Y);
     else if (!op.compare("%x%")) z = SparseOutput(tmbutils::kronecker(X, Y));
-    else Rf_error("'%s' not implemented", op.c_str());
+    else Rcpp::stop("'%s' not implemented", op.c_str());
   }
   // scalar OP Sparse
   else if (is_adscalar(x) && is_adsparse(y)) {
     ad X = ScalarInput(x);
     Eigen::SparseMatrix<ad> Y = SparseInput(y);
     if (!op.compare("*"))      z = SparseOutput(X * Y);
-    else Rf_error("'%s' not implemented", op.c_str());
+    else Rcpp::stop("'%s' not implemented", op.c_str());
   }
   // Sparse OP scalar
   else if (is_adsparse(x) && is_adscalar(y)) {
@@ -312,7 +334,7 @@ Rcpp::RObject SparseArith2(Rcpp::RObject x,
     ad Y = ScalarInput(y);
     if (!op.compare("*"))      z = SparseOutput(X * Y);
     else if (!op.compare("/"))      z = SparseOutput(X / Y);
-    else Rf_error("'%s' not implemented", op.c_str());
+    else Rcpp::stop("'%s' not implemented", op.c_str());
   }
   // Sparse OP Dense
   else if (is_adsparse(x) && is_admatrix(y)) {
@@ -322,19 +344,26 @@ Rcpp::RObject SparseArith2(Rcpp::RObject x,
     else if (!op.compare("+")) z = MatrixOutput(X + Y);
     else if (!op.compare("-")) z = MatrixOutput(X - Y);
     else if (!op.compare("*")) z = SparseOutput(X.cwiseProduct(Y));
-    else Rf_error("'%s' not implemented", op.c_str());
+    else Rcpp::stop("'%s' not implemented", op.c_str());
   }
   // Dense OP Sparse
   else if (is_admatrix(x) && is_adsparse(y)) {
     ConstMapMatrix          X = MatrixInput(x);
+    if (tape_config.sparse_vectorize()) { // Handle vectorized special cases
+      if (!op.compare("%*%") && X.rows() == 1) {
+        ADrep ans = SPAX(y, x);
+        ans.attr("dim") = x.attr("dim");
+        return ans;
+      }
+    }
     Eigen::SparseMatrix<ad> Y = SparseInput(y);
     if (!op.compare("%*%")) z = MatrixOutput(X * Y);
     else if (!op.compare("+")) z = MatrixOutput(X + Y);
     else if (!op.compare("-")) z = MatrixOutput(X - Y);
     else if (!op.compare("*")) z = SparseOutput(Y.cwiseProduct(X));
-    else Rf_error("'%s' not implemented", op.c_str());
+    else Rcpp::stop("'%s' not implemented", op.c_str());
   }
-  else Rf_error("Wrong use of 'SparseArith2'");
+  else Rcpp::stop("Wrong use of 'SparseArith2'");
   return z;
 }
 

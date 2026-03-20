@@ -12,6 +12,7 @@
 \alias{[.advector}
 \alias{[<-.advector}
 \alias{[[.advector}
+\alias{length<-.advector}
 \alias{rep.advector}
 \alias{is.nan.advector}
 \alias{is.finite.advector}
@@ -31,6 +32,7 @@
 \alias{ifelse,num,ad,ad-method}
 \alias{ifelse,num,num,num-method}
 \alias{sort,advector-method}
+\alias{order,missing,missing,missing-method}
 \alias{[,advector,advector,ANY,ANY-method}
 \alias{findInterval,advector,advector-method}
 \title{The AD vector and its methods}
@@ -54,6 +56,8 @@ advector(x)
 \method{[}{advector}(x, ...) <- value
 
 \method{[[}{advector}(x, ...)
+
+\method{length}{advector}(x) <- value
 
 \method{rep}{advector}(x, ...)
 
@@ -93,9 +97,24 @@ advector(x)
 
 \S4method{sort}{advector}(x)
 
+\S4method{order}{missing,missing,missing}(
+  ...,
+  na.last = TRUE,
+  decreasing = FALSE,
+  method = c("auto", "shell", "radix")
+)
+
 \S4method{[}{advector,advector,ANY,ANY}(x, i)
 
-\S4method{findInterval}{advector,advector}(x, vec)
+\S4method{findInterval}{advector,advector}(
+  x,
+  vec,
+  rightmost.closed = FALSE,
+  all.inside = FALSE,
+  left.open = FALSE,
+  checkSorted = TRUE,
+  checkNA = TRUE
+)
 }
 \arguments{
 \item{x}{numeric or advector}
@@ -128,9 +147,17 @@ advector(x)
 
 \item{no}{\code{advector}}
 
+\item{na.last}{missing}
+
+\item{decreasing}{missing}
+
+\item{method}{missing}
+
 \item{i}{Variable indices for taped subset}
 
 \item{vec}{Sorted vector defining the intervals to lookup}
+
+\item{rightmost.closed, all.inside, left.open, checkSorted, checkNA}{See \link[base]{findInterval}.}
 }
 \value{
 Object of class \code{"advector"}.
@@ -168,6 +195,8 @@ re-used for AD vectors.
 \item \code{`[`(advector) <- value}: Equivalent of \link[base]{[<-}
 
 \item \code{[[}: Equivalent of \link[base]{[[}
+
+\item \code{length(advector) <- value}: Equivalent of \link[base]{length<-}. Used by \code{base::diff}.
 
 \item \code{rep(advector)}: Equivalent of \link[base]{rep}. Makes \code{outer(x,x,...)} work.
 
@@ -207,6 +236,8 @@ re-used for AD vectors.
 
 \item \code{sort(advector)}: Taped sorting of an AD vector
 
+\item \code{order(na.last = missing, decreasing = missing, method = missing)}: Taped ordering of an AD vector
+
 \item \code{x[i}: Taped subsetting of an AD vector
 
 \item \code{findInterval(x = advector, vec = advector)}: Taped interval finding of an AD vector
@@ -219,5 +250,6 @@ a <- array(x, c(3,3))  ## as an array
 outer(x, x, "+") ## Implicit via 'rep'
 rev(x)           ## Implicit via '['
 MakeTape(sort, numeric(3))
+MakeTape(order, numeric(3))
 MakeTape(function(x) AD(rivers)[x], 1:3)
 }

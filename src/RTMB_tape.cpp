@@ -217,6 +217,20 @@ Rcpp::NumericVector timer(Rcpp::XPtr<TMBad::ADFun<> > adf, int rep=1) {
   return ans;
 }
 // [[Rcpp::export]]
+Rcpp::NumericVector timer_total(Rcpp::XPtr<TMBad::ADFun<> > adf, int rep=1) {
+  Rcpp::NumericVector ans(1);
+  // Start timer
+  const auto start{std::chrono::steady_clock::now()};
+  for (int j = 0; j<rep; j++) {
+    adf->forward();
+  }
+  // Stop timer
+  const auto finish{std::chrono::steady_clock::now()};
+  const std::chrono::duration<double> elapsed_seconds{finish - start};
+  ans[0] = elapsed_seconds.count();
+  return ans;
+}
+// [[Rcpp::export]]
 void get_node(Rcpp::XPtr<TMBad::ADFun<> > adf, int node) {
   if ( (node < 0) || ( (*adf).glob.opstack.size() <= (size_t) node) )
        Rcpp::stop("'node' out of bounds");
@@ -314,6 +328,7 @@ bool tape_config_t::matmul_atomic   () { return matmul.test("atomic"); }
 bool tape_config_t::matmul_TMBad    () { return matmul.test("compact"); }
 bool tape_config_t::ops_vectorize   () { return ops.test ("vectorize"); }
 bool tape_config_t::math_vectorize  () { return math.test("vectorize"); }
+bool tape_config_t::sparse_vectorize() { return sparse.test("vectorize"); }
 bool tape_config_t::sum_vectorize   () { return sum.test ("vectorize"); }
 bool tape_config_t::compare_forbid  () { return compare.test("forbid"); }
 bool tape_config_t::compare_taped   () { return compare.test("taped"); }
@@ -325,6 +340,7 @@ tape_config_t tape_config;
 Rcpp::List set_tape_config(std::string matmul = "NA",
                            std::string ops = "NA",
                            std::string math = "NA",
+                           std::string sparse = "NA",
                            std::string sum = "NA",
                            std::string mvnorm = "NA",
                            std::string compare = "NA") {
@@ -332,6 +348,7 @@ Rcpp::List set_tape_config(std::string matmul = "NA",
   SET(matmul);
   SET(ops);
   SET(math);
+  SET(sparse);
   SET(sum);
   SET(mvnorm);
   SET(compare)
@@ -342,6 +359,7 @@ Rcpp::List set_tape_config(std::string matmul = "NA",
                             GET(matmul),
                             GET(ops),
                             GET(math),
+                            GET(sparse),
                             GET(sum),
                             GET(mvnorm),
                             GET(compare));
@@ -354,6 +372,39 @@ ADrep EvalAD(TMBad::ADFun<>* tp, ADrep x) {
   std::vector<ad> x_( x.adptr(), x.adptr() + x.size() );
   std::vector<ad> y_ = (*tp)(x_);
   return ADrep ( y_.data(), y_.data() + y_.size() );
+}
+
+// [[Rcpp::export]]
+ADrep ad_mapply(Rcpp::XPtr<TMBad::ADFun<> > tp, Rcpp::List args) {
+  if ((size_t)args.size() != (size_t)tp->Domain())
+    Rcpp::stop("'args' list length (%i) must match tape input dimension (%i)", args.size(), tp->Domain());
+  std::vector<ad*> ptr(args.size());
+  std::vector<size_t> lgt(args.size());
+  size_t m = args.size();
+  for (size_t i=0; i<m; i++) {
+    ptr[i] = ADrep(args[i]).adptr();
+    lgt[i] = ADrep(args[i]).size();
+  }
+  size_t n =
+    *std::min_element(lgt.begin(), lgt.end()) == 0 ?
+    0 : *std::max_element(lgt.begin(), lgt.end()) ;
+  size_t nr = tp->Range();
+  std::vector<ad> x(m);
+  std::vector<ad> z;
+  for (size_t i=0; i<n; i++) {
+    for (size_t j=0; j<m; j++) {
+      x[j] = ptr[j][i % lgt[j]];
+    }
+    std::vector<ad> y = (*tp)(x);
+    z.insert(z.end(), y.begin(), y.end());
+  }
+  ADrep ans(z.data(), z.data() + z.size());
+  if (nr > 1) {
+    Rcpp::IntegerVector d(2);
+    d[0] = nr; d[1] = n;
+    ans.attr("dim") = d;
+  }
+  return ans;
 }
 
 // [[Rcpp::export]]
@@ -385,6 +436,17 @@ ADrep independent(ADrep x) {
     X[i].Independent();
   }
   return x;
+}
+
+// [[Rcpp::export]]
+ADrep resolve_refs(Rcpp::XPtr<TMBad::ADFun<> > adf) {
+  std::vector<ad> vars = adf->resolve_refs();
+  return ADrep(vars.data(), vars.data() + vars.size());
+}
+
+// [[Rcpp::export]]
+void decompose_refs(Rcpp::XPtr<TMBad::ADFun<> > adf) {
+  adf->decompose_refs();
 }
 
 // [[Rcpp::export]]

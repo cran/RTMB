@@ -4,24 +4,21 @@
 \alias{ADapply}
 \alias{apply,advector-method}
 \alias{sapply,ANY-method}
+\alias{Vectorize,ANY-method}
 \title{AD apply functions}
 \usage{
 \S4method{apply}{advector}(X, MARGIN, FUN, ..., simplify = TRUE)
 
 \S4method{sapply}{ANY}(X, FUN, ..., simplify = TRUE, USE.NAMES = TRUE)
+
+\S4method{Vectorize}{ANY}(FUN, vectorize.args = arg.names, SIMPLIFY = TRUE, USE.NAMES = TRUE)
 }
 \arguments{
-\item{X}{As \link[base]{apply}}
+\item{X, MARGIN, FUN, ...}{See \link[base]{apply}}
 
-\item{MARGIN}{As \link[base]{apply}}
+\item{simplify, USE.NAMES}{See \link[base]{sapply}}
 
-\item{FUN}{As \link[base]{apply}}
-
-\item{...}{As \link[base]{apply}}
-
-\item{simplify}{As \link[base]{sapply}}
-
-\item{USE.NAMES}{As \link[base]{sapply}}
+\item{vectorize.args, SIMPLIFY}{See \link[base]{Vectorize}. \code{USE.NAMES} is currently ignored by AD version.}
 }
 \value{
 Object of class \code{"advector"} with a dimension attribute.
@@ -29,14 +26,21 @@ Object of class \code{"advector"} with a dimension attribute.
 \description{
 These \strong{base} apply methods have been modified to keep the AD class attribute (which would otherwise be lost).
 }
+\details{
+The \code{Vectorize} function is especially fast in RTMB, and recommended to be used to speed up long computations where tape construction is a bottleneck.
+}
 \section{Functions}{
 \itemize{
 \item \code{apply(advector)}: As \link[base]{apply}
 
 \item \code{sapply(ANY)}: As \link[base]{sapply}
 
+\item \code{Vectorize(ANY)}: As \link[base]{Vectorize}
+
 }}
 \examples{
 F <- MakeTape(function(x) apply(matrix(x,2,2), 2, sum), numeric(4))
 F$jacobian(1:4)
+f <- Vectorize(function(x) integrate(dnorm, -Inf, x)$value)
+F <- MakeTape(f, numeric(1e3))
 }

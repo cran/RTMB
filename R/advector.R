@@ -153,9 +153,10 @@ xtra <- local({
 ##' - Inplace replacement, so you can do `x[i] <- y` when `x` is numeric and `y` is AD.
 ##' - Mixed combine, so you can do e.g. `c(x, y)` when `x` numeric and `y` is AD.
 ##' - Diagonal assignment, so you can do `diag(x) <- y` when `x` is a numeric matrix and `y` is AD.
+##' - Simple if-else branching where the condition is parameter dependent, so you can tape the result of e.g. `if (x<0) x else x*x`.
 ##'
 ##' In all cases, the result should be AD.
-##' The methods are automatically **temporarily** attached to the search path (`search()`) when entering \link{MakeTape} or \link{MakeADFun}.
+##' The methods (except `if`) are automatically **temporarily** attached to the search path (`search()`) when entering \link{MakeTape} or \link{MakeADFun}.
 ##' Alternatively, methods can be overloaded locally inside functions using e.g. `"[<-" <- ADoverload("[<-")`. This is only needed when using RTMB from a package.
 ##'
 ##' @examples
@@ -163,14 +164,25 @@ xtra <- local({
 ##' MakeTape(function(x) c(1,x), 1:3)
 ##' MakeTape(function(x) {y <- 1:3; y[2] <- x; y}, 1)
 ##' MakeTape(function(x) {y <- matrix(0,3,3); diag(y) <- x; y}, 1:3)
+##' MakeTape(function(x) {"if" <- ADoverload("if"); if (x<0) x else x*x}, 1)
+##' ## Robust logspace_gamma(x) := lgamma(exp(x))
+##' logspace_gamma <- Vectorize(function(x) {
+##'   "if" <- ADoverload("if")
+##'   if (x < -150) -x else lgamma(exp(x))
+##' })
+##' MakeTape(logspace_gamma, numeric(10))
 ##' @param x Name of primitive to overload
 ##' @return Function representing the overload.
-ADoverload <- function(x = c("[<-", "c", "diag<-")) {
+ADoverload <- function(x = c("[<-", "c", "diag<-", "if")) {
     x <- match.arg(x)
     if (!ad_context())
         get(x, envir=baseenv())
-    else
-        get(x, envir=xtra, inherits=FALSE)
+    else {
+        if (x == "if")
+          branch
+        else
+          get(x, envir=xtra, inherits=FALSE)
+    }
 }
 ## For internal use
 attachADoverloads <- function() {
@@ -194,6 +206,10 @@ detachADoverloads <- function(enable=TRUE, ...) {
 ##' @describeIn ADvector Equivalent of \link[base]{[[}
 "[[.advector" <- function(x, ...) {
     as_advector(NextMethod())
+}
+##' @describeIn ADvector Equivalent of \link[base]{length<-}. Used by `base::diff`.
+"length<-.advector" <- function(x, value) {
+  as_advector(NextMethod())
 }
 ##' @describeIn ADvector Equivalent of \link[base]{rep}. Makes \code{outer(x,x,...)} work.
 rep.advector <- function (x, ...) {
@@ -277,8 +293,30 @@ Complex.advector <- function(z) {
 Summary.advector <- function(..., na.rm = FALSE)
     stop("'advector' does not allow operation ", sQuote(.Generic))
 ## If an overload has issues we can patch it:
-diff_patch <- base::diff.default
-environment(diff_patch) <- local({unclass <- function(x)x; environment()})
+diff_patch <- function (x, lag = 1L, differences = 1L, ...) {
+  ismat <- is.matrix(x)
+  xlen <- if (ismat) dim(x)[1L] else length(x)
+  if (length(lag) != 1L ||
+      length(differences) != 1L ||
+      lag < 1L ||
+      differences < 1L) stop("'lag' and 'differences' must be integers >= 1")
+  if (lag * differences >= xlen)
+    return(x[0L])
+  r <- x ## WAS: r <- unclass(x)
+  i1 <- -seq_len(lag)
+  if (ismat) {
+    for (i in seq_len(differences)) {
+      r <- r[i1, , drop = FALSE] -
+        r[-nrow(r):-(nrow(r) - lag + 1L), , drop = FALSE]
+    }
+  } else {
+    for (i in seq_len(differences)) {
+      r <- r[i1] - r[-length(r):-(length(r) - lag + 1L)]
+    }
+  }
+  class(r) <- oldClass(x)
+  r
+}
 ##' @describeIn ADvector Equivalent of \link[base]{diff}
 ##' @param lag As \link[base]{diff}
 ##' @param differences As \link[base]{diff}
@@ -435,7 +473,13 @@ MakeTape <- function(f, x) {
                 get_node(.pointer(mod), i)
                 .expose(mod)
             },
-            timer = function(rep=100L, table=TRUE, inner=FALSE) {
+            timer = function(rep=100L, table=TRUE, inner=FALSE, total=FALSE) {
+                if (total) {
+                    ans <- timer_total(.pointer(mod), rep) / rep
+                    ans <- as.matrix(ans)
+                    dimnames(ans) <- list("Total", "elapsed")
+                    return (ans)
+                }
                 ans <- .timer(.pointer(mod), rep) / rep
                 if (table) {
                     tab1 <- as.matrix(xtabs(ans ~ names(ans)))
@@ -546,7 +590,7 @@ TapeConfig <- function(...,
             stop("List argument must be the *only* argument")
         if (!(missing(comparison) && missing(atomic) && missing(vectorize)))
             stop("List argument must be the *only* argument")
-        return (do.call(set_tape_config, dotargs[[1]]))
+        return (invisible(do.call(set_tape_config, dotargs[[1]])))
     }
     args <- set_tape_config() ## Current settings
     ## Set comparison
@@ -564,6 +608,7 @@ TapeConfig <- function(...,
     vectorize <- c("NA"="NA", "disable"="plain", "enable"="vectorize")[vectorize]
     args$ops <- vectorize
     args$math <- vectorize
+    args$sparse <- vectorize
     args$sum <- vectorize
     ## Set other flags
     args[names(dotargs)] <- dotargs
@@ -672,13 +717,7 @@ data <- NULL
 ##' The main difference in \pkg{RTMB} is that the objective function **and** the data is now given via a single argument \code{func}. Because \code{func} can be a *closure*, there is no need for an explicit data argument to \link{MakeADFun} (see examples).
 ##' @param func Function taking a parameter list (or parameter vector) as input.
 ##' @param parameters Parameter list (or parameter vector) used by \code{func}.
-##' @param random As \link[TMB]{MakeADFun}.
-##' @param profile As \link[TMB]{MakeADFun}.
-##' @param integrate As \link[TMB]{MakeADFun}.
-##' @param intern As \link[TMB]{MakeADFun}.
-##' @param map As \link[TMB]{MakeADFun}.
-##' @param ADreport As \link[TMB]{MakeADFun}.
-##' @param silent As \link[TMB]{MakeADFun}.
+##' @param random,profile,integrate,intern,map,ADreport,silent See \link[TMB]{MakeADFun}.
 ##' @param ridge.correct Experimental
 ##' @param ... Passed to TMB
 ##' @return TMB model object.

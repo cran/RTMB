@@ -117,17 +117,38 @@ Js
 ## -----------------------------------------------------------------------------
 Js(1:5)
 
+## ----echo=TRUE----------------------------------------------------------------
+old_cfg <- TapeConfig()
+unlist(old_cfg)
+
 ## -----------------------------------------------------------------------------
 f <- function(X) X %*% X
 
 ## ----fig.cap="Plain matrix multiply: Expands all operations"------------------
-TapeConfig(atomic="disable")
+TapeConfig(matmul="plain")
 F <- MakeTape(f, matrix(0, 2, 2))
+TapeConfig(old_cfg) ## Restore
 showGraph(F)
 
 ## ----fig.cap="Atomic matrix multiply: Collapses to a single operation. The constants are the matrix dimensions which are represented as additional inputs."----
-TapeConfig(atomic="enable")
+TapeConfig(matmul="atomic")
 F <- MakeTape(f, matrix(0, 2, 2))
+TapeConfig(old_cfg) ## Restore
+showGraph(F)
+
+## -----------------------------------------------------------------------------
+f <- function(x) sum(exp(x*x))
+
+## ----fig.cap="Expand all operations"------------------------------------------
+TapeConfig(vectorize="disable")
+F <- MakeTape(f, 1:4)
+TapeConfig(old_cfg) ## Restore
+showGraph(F)
+
+## ----fig.cap="Use vectorized operations"--------------------------------------
+TapeConfig(vectorize="enable")
+F <- MakeTape(f, 1:4)
+TapeConfig(old_cfg) ## Restore
 showGraph(F)
 
 ## -----------------------------------------------------------------------------

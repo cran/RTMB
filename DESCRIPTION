@@ -1,8 +1,8 @@
 Package: RTMB
 Type: Package
 Title: 'R' Bindings for 'TMB'
-Version: 1.8
-Date: 2025-10-13
+Version: 1.9
+Date: 2026-03-20
 Authors@R: person("Kasper", "Kristensen", role = c("aut","cre"),
                   email = "kaskr@dtu.dk",
                   comment = c(ORCID="0000-0003-3425-3762"))
@@ -14,11 +14,12 @@ License: GPL (>= 2)
 Imports: Rcpp (>= 1.0.9), Matrix, methods, TMB (>= 1.9.7), MASS
 LinkingTo: Rcpp, TMB, RcppEigen
 VignetteBuilder: knitr, rmarkdown
-Suggests: knitr, rmarkdown, igraph, tinytest, numDeriv
+Suggests: knitr, rmarkdown, igraph, tinytest, numDeriv, tinyplot,
+        microbenchmark
 URL: https://github.com/kaskr/RTMB
 BugReports: https://github.com/kaskr/RTMB/issues
 NeedsCompilation: yes
 Encoding: UTF-8
-Packaged: 2025-10-13 17:30:11 UTC; kaskr
+Packaged: 2026-03-20 10:51:51 UTC; kaskr
 Repository: CRAN
-Date/Publication: 2025-10-14 05:10:56 UTC
+Date/Publication: 2026-03-20 16:50:35 UTC
