@@ -133,6 +133,50 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// setdepIndex
+void setdepIndex(Rcpp::XPtr<TMBad::ADFun<> > adf, Rcpp::IntegerVector index);
+RcppExport SEXP _RTMB_setdepIndex(SEXP adfSEXP, SEXP indexSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type index(indexSEXP);
+    setdepIndex(adf, index);
+    return R_NilValue;
+END_RCPP
+}
+// getdepIndex
+Rcpp::IntegerVector getdepIndex(Rcpp::XPtr<TMBad::ADFun<> > adf);
+RcppExport SEXP _RTMB_getdepIndex(SEXP adfSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
+    rcpp_result_gen = Rcpp::wrap(getdepIndex(adf));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_term_nodes
+Rcpp::IntegerVector get_term_nodes(Rcpp::XPtr<TMBad::ADFun<> > adf);
+RcppExport SEXP _RTMB_get_term_nodes(SEXP adfSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_term_nodes(adf));
+    return rcpp_result_gen;
+END_RCPP
+}
+// inactivate
+void inactivate(Rcpp::XPtr<TMBad::ADFun<> > adf, Rcpp::IntegerVector nodes);
+RcppExport SEXP _RTMB_inactivate(SEXP adfSEXP, SEXP nodesSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type nodes(nodesSEXP);
+    inactivate(adf, nodes);
+    return R_NilValue;
+END_RCPP
+}
 // get_graph
 Rcpp::S4 get_graph(Rcpp::XPtr<TMBad::ADFun<> > adf);
 RcppExport SEXP _RTMB_get_graph(SEXP adfSEXP) {
@@ -280,6 +324,16 @@ BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
     decompose_refs(adf);
+    return R_NilValue;
+END_RCPP
+}
+// clear_inv_pos
+void clear_inv_pos(Rcpp::XPtr<TMBad::ADFun<> > adf);
+RcppExport SEXP _RTMB_clear_inv_pos(SEXP adfSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<TMBad::ADFun<> > >::type adf(adfSEXP);
+    clear_inv_pos(adf);
     return R_NilValue;
 END_RCPP
 }
@@ -942,6 +996,28 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// LSE0
+ADrep LSE0(ADrep x);
+RcppExport SEXP _RTMB_LSE0(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< ADrep >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(LSE0(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// LSE
+ADrep LSE(ADrep x);
+RcppExport SEXP _RTMB_LSE(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< ADrep >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(LSE(x));
+    return rcpp_result_gen;
+END_RCPP
+}
 // Arith2
 ADrep Arith2(ADrep x, ADrep y, std::string op);
 RcppExport SEXP _RTMB_Arith2(SEXP xSEXP, SEXP ySEXP, SEXP opSEXP) {
@@ -1107,6 +1183,32 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::RObject >::type s(sSEXP);
     Rcpp::traits::input_parameter< ADrep >::type x(xSEXP);
     rcpp_result_gen = Rcpp::wrap(SparseSolve(s, x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// distr_combinom_calc_logZ
+ADrep distr_combinom_calc_logZ(ADrep logitp, ADrep nu, ADrep N);
+RcppExport SEXP _RTMB_distr_combinom_calc_logZ(SEXP logitpSEXP, SEXP nuSEXP, SEXP NSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< ADrep >::type logitp(logitpSEXP);
+    Rcpp::traits::input_parameter< ADrep >::type nu(nuSEXP);
+    Rcpp::traits::input_parameter< ADrep >::type N(NSEXP);
+    rcpp_result_gen = Rcpp::wrap(distr_combinom_calc_logZ(logitp, nu, N));
+    return rcpp_result_gen;
+END_RCPP
+}
+// distr_combinom_calc_logitp
+ADrep distr_combinom_calc_logitp(ADrep mean, ADrep nu, ADrep N);
+RcppExport SEXP _RTMB_distr_combinom_calc_logitp(SEXP meanSEXP, SEXP nuSEXP, SEXP NSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< ADrep >::type mean(meanSEXP);
+    Rcpp::traits::input_parameter< ADrep >::type nu(nuSEXP);
+    Rcpp::traits::input_parameter< ADrep >::type N(NSEXP);
+    rcpp_result_gen = Rcpp::wrap(distr_combinom_calc_logitp(mean, nu, N));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1303,6 +1405,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_findIndex", (DL_FUNC) &_RTMB_findIndex, 2},
     {"_RTMB_setinvIndex", (DL_FUNC) &_RTMB_setinvIndex, 2},
     {"_RTMB_getinvIndex", (DL_FUNC) &_RTMB_getinvIndex, 1},
+    {"_RTMB_setdepIndex", (DL_FUNC) &_RTMB_setdepIndex, 2},
+    {"_RTMB_getdepIndex", (DL_FUNC) &_RTMB_getdepIndex, 1},
+    {"_RTMB_get_term_nodes", (DL_FUNC) &_RTMB_get_term_nodes, 1},
+    {"_RTMB_inactivate", (DL_FUNC) &_RTMB_inactivate, 2},
     {"_RTMB_get_graph", (DL_FUNC) &_RTMB_get_graph, 1},
     {"_RTMB_get_df", (DL_FUNC) &_RTMB_get_df, 1},
     {"_RTMB_timer", (DL_FUNC) &_RTMB_timer, 2},
@@ -1316,6 +1422,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_independent", (DL_FUNC) &_RTMB_independent, 1},
     {"_RTMB_resolve_refs", (DL_FUNC) &_RTMB_resolve_refs, 1},
     {"_RTMB_decompose_refs", (DL_FUNC) &_RTMB_decompose_refs, 1},
+    {"_RTMB_clear_inv_pos", (DL_FUNC) &_RTMB_clear_inv_pos, 1},
     {"_RTMB_getValues", (DL_FUNC) &_RTMB_getValues, 1},
     {"_RTMB_getVariables", (DL_FUNC) &_RTMB_getVariables, 1},
     {"_RTMB_dbgprint", (DL_FUNC) &_RTMB_dbgprint, 1},
@@ -1367,6 +1474,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_splineptr", (DL_FUNC) &_RTMB_splineptr, 3},
     {"_RTMB_splineptr_eval", (DL_FUNC) &_RTMB_splineptr_eval, 2},
     {"_RTMB_sytrisol", (DL_FUNC) &_RTMB_sytrisol, 2},
+    {"_RTMB_LSE0", (DL_FUNC) &_RTMB_LSE0, 1},
+    {"_RTMB_LSE", (DL_FUNC) &_RTMB_LSE, 1},
     {"_RTMB_Arith2", (DL_FUNC) &_RTMB_Arith2, 3},
     {"_RTMB_Math1", (DL_FUNC) &_RTMB_Math1, 2},
     {"_RTMB_math_atan2", (DL_FUNC) &_RTMB_math_atan2, 2},
@@ -1381,6 +1490,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_RTMB_math_sqrtm", (DL_FUNC) &_RTMB_math_sqrtm, 1},
     {"_RTMB_math_absm", (DL_FUNC) &_RTMB_math_absm, 1},
     {"_RTMB_SparseSolve", (DL_FUNC) &_RTMB_SparseSolve, 2},
+    {"_RTMB_distr_combinom_calc_logZ", (DL_FUNC) &_RTMB_distr_combinom_calc_logZ, 3},
+    {"_RTMB_distr_combinom_calc_logitp", (DL_FUNC) &_RTMB_distr_combinom_calc_logitp, 3},
     {"_RTMB_fft_complex", (DL_FUNC) &_RTMB_fft_complex, 3},
     {"_RTMB_TapedEval", (DL_FUNC) &_RTMB_TapedEval, 2},
     {"_RTMB_reorder_transform", (DL_FUNC) &_RTMB_reorder_transform, 2},

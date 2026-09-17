@@ -349,6 +349,7 @@ print.advector <- function (x, ...)  {
 
 ## Low level version: Everything available
 .MakeTape <- function(f, x) {
+    x <- force(x) ## Make sure x is evaluated before starting new AD context!
     F <- new(adfun)
     ## Start and attach overloads
     F$start()
@@ -400,6 +401,7 @@ MakeTape <- function(f, x) {
 .expose <- function(mod) {
     Dim <- attr(mod, "Dim")
     Pattern <- attr(mod, "Pattern")
+    nested_tape <- as.logical(ad_context())
     output <- function(x) {
         if (!is.null(Dim))
             dim(x) <- Dim
@@ -417,11 +419,15 @@ MakeTape <- function(f, x) {
         function(x) {
             if (is.list(x))
                 x <- do.call("c", x)
-            if (ad_context()) {
-                ## Note: Tape might contain references to an outer
-                ## context (and we have no way to know), so we must
-                ## choose AD evaluation regardless of class(x).
-                x <- advector(x)
+            ## Note: A nested tape might contain references to an
+            ## outer context (and we have no way to know), so we must
+            ## choose AD evaluation regardless of class(x) in this
+            ## case.
+            if (nested_tape)
+              x <- advector(x)
+            if (inherits(x, "advector")) {
+                if (!ad_context())
+                    stop("'advector' evaluation requires an active AD context")
                 output(evalAD(x))
             } else {
                 output(eval(x))
@@ -758,7 +764,11 @@ MakeADFun <- function(func, parameters, random=NULL, profile=NULL, integrate=NUL
                     ...)
     TMBArgs[duplicated(names(TMBArgs))] <- NULL
     TMBArgs$DLL <- "RTMB" ## Override if included in ...
+    ## Populate obj$env and modify
     obj <- do.call(TMB::MakeADFun, TMBArgs)
+    ## Remove
+    obj$env$ADFun <- NULL
+    obj$env$ADGrad <- NULL
     ## Handling maps (copied and modified parList)
     parList <- function (parameters, par) {
         ans <- parameters
@@ -797,7 +807,7 @@ MakeADFun <- function(func, parameters, random=NULL, profile=NULL, integrate=NUL
             }
             pl <- parList(parameters, par)
             ## TMB is allowed to move data items to parameter list. We
-            ## move such parmeters to the exchange environment OBS_ENV
+            ## move such parameters to the exchange environment OBS_ENV
             ## so can be obtained by 'OBS()' rather than 'parameters':
             if (length(obj$env$data) == 0) {
                 setnm <- attr(obj$env$data, "setdata")
@@ -916,6 +926,20 @@ MakeADFun <- function(func, parameters, random=NULL, profile=NULL, integrate=NUL
         func(p)
         REPORT_ENV$result()
     }
+    ## vectorize
+    obj$vectorize <- function(method=c("post_vectorize",
+                                       "pre_vectorize")) {
+      method <- match.arg(method)
+      if (method == "post_vectorize")
+        post_vectorize(obj$env$ADFun)
+      if (method == "pre_vectorize") {
+        old <- TapeConfig()
+        TapeConfig(vectorize="enable")
+        obj$env$retape()
+        TapeConfig(old)
+      }
+      invisible(NULL)
+    }
     ## FIXME: Skip for now
     obj$env$MakeDoubleFunObject <- function(...)NULL
     obj$env$EvalDoubleFunObject <- function(...)NULL
@@ -946,6 +970,9 @@ MakeADFun <- function(func, parameters, random=NULL, profile=NULL, integrate=NUL
 ## apply the patches from inside the '.onLoad' function.
 TMB_patch <- function(fun, ...) {
     environment(fun) <- new.env( parent = environment(fun) )
+    if (!("..." %in% names(formals(fun)))) { ## Add '...' arg
+      formals(fun) <- c(formals(fun), alist(... = ))
+    }
     environment(fun)$MakeADFun <- MakeADFun ## RTMB::MakeADFun
     dotargs <- list(...)
     formals(environment(fun)$MakeADFun)[names(dotargs)] <- dotargs
@@ -968,7 +995,31 @@ sdreport_patch <- bodysub(sdreport_patch,
 ##' @describeIn TMB-interface Interface to \link[TMB]{sdreport}.
 ##' @param obj TMB model object (output from \link{MakeADFun})
 sdreport <- function(obj, ...) {
-    sdreport_patch(obj, ...)
+  ## Call TMB version
+  sdr <- sdreport_patch(obj, ...)
+  ## Extra RTMB only. Handle 'integrate' / 'intern' cases
+  if (obj$env$intern || length(obj$env$integrate)) {
+    ## Random effects
+    xtra1 <- sdreport_xtra(obj,
+                           sdr,
+                           ...,
+                           what = "raneffvector")
+    sdr$par.random <- xtra1$value
+    sdr$diag.cov.random <- xtra1$sd^2
+    ## Something to report?
+    if (length(sdr$env$ADreportDims)) {
+      xtra2 <- sdreport_xtra(obj,
+                             sdr,
+                             ...,
+                             what = "reportvector")
+      ##names(tmp$value) <- names(obj2$fn()) ## FIXME: hack
+      sdr[names(xtra2)] <- xtra2
+    }
+    sdr$env$random <-
+      which(rep(names(sdr$env$parameters),
+                lengths(sdr$env$parameters)) %in% obj$env$.random)
+  }
+  sdr
 }
 
 reporter <- function() {

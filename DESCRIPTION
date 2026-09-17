@@ -1,8 +1,8 @@
 Package: RTMB
 Type: Package
 Title: 'R' Bindings for 'TMB'
-Version: 1.9
-Date: 2026-03-20
+Version: 2.0
+Date: 2026-09-17
 Authors@R: person("Kasper", "Kristensen", role = c("aut","cre"),
                   email = "kaskr@dtu.dk",
                   comment = c(ORCID="0000-0003-3425-3762"))
@@ -20,6 +20,6 @@ URL: https://github.com/kaskr/RTMB
 BugReports: https://github.com/kaskr/RTMB/issues
 NeedsCompilation: yes
 Encoding: UTF-8
-Packaged: 2026-03-20 10:51:51 UTC; kaskr
+Packaged: 2026-09-17 15:29:26 UTC; kaskr
 Repository: CRAN
-Date/Publication: 2026-03-20 16:50:35 UTC
+Date/Publication: 2026-09-17 21:10:02 UTC

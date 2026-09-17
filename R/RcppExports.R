@@ -45,6 +45,22 @@ getinvIndex <- function(adf) {
     .Call(`_RTMB_getinvIndex`, adf)
 }
 
+setdepIndex <- function(adf, index) {
+    invisible(.Call(`_RTMB_setdepIndex`, adf, index))
+}
+
+getdepIndex <- function(adf) {
+    .Call(`_RTMB_getdepIndex`, adf)
+}
+
+get_term_nodes <- function(adf) {
+    .Call(`_RTMB_get_term_nodes`, adf)
+}
+
+inactivate <- function(adf, nodes) {
+    invisible(.Call(`_RTMB_inactivate`, adf, nodes))
+}
+
 get_graph <- function(adf) {
     .Call(`_RTMB_get_graph`, adf)
 }
@@ -95,6 +111,10 @@ resolve_refs <- function(adf) {
 
 decompose_refs <- function(adf) {
     invisible(.Call(`_RTMB_decompose_refs`, adf))
+}
+
+clear_inv_pos <- function(adf) {
+    invisible(.Call(`_RTMB_clear_inv_pos`, adf))
 }
 
 getValues <- function(x) {
@@ -301,6 +321,14 @@ sytrisol <- function(L, W) {
     .Call(`_RTMB_sytrisol`, L, W)
 }
 
+LSE0 <- function(x) {
+    .Call(`_RTMB_LSE0`, x)
+}
+
+LSE <- function(x) {
+    .Call(`_RTMB_LSE`, x)
+}
+
 Arith2 <- function(x, y, op) {
     .Call(`_RTMB_Arith2`, x, y, op)
 }
@@ -355,6 +383,14 @@ math_absm <- function(x) {
 
 SparseSolve <- function(s, x) {
     .Call(`_RTMB_SparseSolve`, s, x)
+}
+
+distr_combinom_calc_logZ <- function(logitp, nu, N) {
+    .Call(`_RTMB_distr_combinom_calc_logZ`, logitp, nu, N)
+}
+
+distr_combinom_calc_logitp <- function(mean, nu, N) {
+    .Call(`_RTMB_distr_combinom_calc_logitp`, mean, nu, N)
 }
 
 fft_complex <- function(x, dim, inverse = FALSE) {

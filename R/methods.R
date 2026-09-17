@@ -278,7 +278,7 @@ setMethod("Math", c(x = "adsparse"),
 setMethod("dnorm", signature("ad", "ad.", "ad.", "logical."),
           function(x, mean, sd, log) {
               r <- (x - mean) / sd
-              ans <- - .5 * r * r - log(sqrt(2*pi)) - log(sd)
+              ans <- -log(sqrt(2 * pi)) - log(sd) - 0.5 * r * r
               if (log) ans else exp(ans)
           })
 ## This matches 'too much', so we fix by adding a specialization:
@@ -790,4 +790,29 @@ find_interval_ad <- function(x, vec, ...) {
     base::findInterval(x, vec, ...)
   }
   DataEval(f, c(x, vec))
+}
+
+################################################################################
+
+##' @describeIn Distributions AD implementation of \link[base]{atan2}
+##' @param y See \link[base]{atan2}
+setMethod("atan2", signature("advector", "advector"), math_atan2)
+##' @describeIn Distributions AD implementation of \link[base]{atan2}
+setMethod("atan2", signature("advector", "num"), function(y, x)math_atan2(y, advector(x)))
+##' @describeIn Distributions AD implementation of \link[base]{atan2}
+setMethod("atan2", signature("num", "advector"), function(y, x)math_atan2(advector(y), x))
+
+################################################################################
+
+## TODO: export
+logspace_sum <- function(x, sparse=FALSE) {
+  if (inherits(x, "advector")) {
+    if (sparse)
+      LSE0(x)
+    else
+      LSE(x)
+  } else {
+    M <- max(x)
+    log(sum(exp(x - M))) + M
+  }
 }
