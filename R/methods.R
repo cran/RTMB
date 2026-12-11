@@ -68,13 +68,13 @@ setMethod("diag", c("adsparse", "missing", "missing"), function(x) ApplyMatrixMe
 ##' @param k1 See Matrix package
 ##' @param k2 See Matrix package
 setMethod("band", c("adsparse"),
-          function(x, k1, k2) ApplyMatrixMethod("band", x, k1=k1, k2=k2) )
+          function(x, k1, k2, ...) ApplyMatrixMethod("band", x, k1=k1, k2=k2, ...) )
 ##' @describeIn ADmatrix AD sparse matrix lower triangle extract. Re-directs to \link[Matrix]{tril,CsparseMatrix-method}.
 setMethod("tril", c("adsparse"),
-          function(x, k) ApplyMatrixMethod("tril", x, k=k) )
+          function(x, k, ...) ApplyMatrixMethod("tril", x, k=k, ...) )
 ##' @describeIn ADmatrix AD sparse matrix upper triangle extract. Re-directs to \link[Matrix]{triu,CsparseMatrix-method}.
 setMethod("triu", c("adsparse"),
-          function(x, k) ApplyMatrixMethod("triu", x, k=k) )
+          function(x, k, ...) ApplyMatrixMethod("triu", x, k=k, ...) )
 
 ##setClassUnion("advector_castable", c("advector", "numeric"))
 
@@ -200,8 +200,8 @@ setMethod("solve",
           })
 ##' @describeIn ADmatrix AD matrix inversion and solve
 setMethod("solve", signature("num", "num."),
-          function(a, b) {
-              base::solve(a, b)
+          function(a, b, ...) {
+              base::solve(a, b, ...)
           })
 ##' @describeIn ADmatrix Sparse AD matrix solve
 ##' @param a matrix

@@ -12,7 +12,7 @@
 
 <meta name="author" content="Kasper Kristensen" />
 
-<meta name="date" content="2026-09-17" />
+<meta name="date" content="2026-12-10" />
 
 <title>Details behind the AD Tape</title>
 
@@ -340,7 +340,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Details behind the AD Tape</h1>
 <h4 class="author">Kasper Kristensen</h4>
-<h4 class="date">2026-09-17</h4>
+<h4 class="date">2026-12-10</h4>
 
 
 <div id="TOC">
@@ -604,14 +604,14 @@ Tape of function after optimize
 <div id="sparse-jacobians" class="section level2">
 <h2>Sparse Jacobians</h2>
 <p>We’ve seen how the <code>jacobian()</code> method evaluates the
-jacobian of a tape. An alternative <code>jacfun()</code> exists to
-return the jacobian as a new tape.</p>
+Jacobian of a tape. An alternative <code>jacfun()</code> exists to
+return the Jacobian as a new tape.</p>
 <p>For example, consider a tape of the <code>diff</code> operator:</p>
 <div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" tabindex="-1"></a>D <span class="ot">&lt;-</span> <span class="fu">MakeTape</span>(diff, <span class="fu">numeric</span>(<span class="dv">5</span>))</span>
 <span id="cb29-2"><a href="#cb29-2" tabindex="-1"></a>D</span></code></pre></div>
 <pre><code>## Object of class=&#39;Tape&#39;
 ##  : R^5 -&gt; R^4</code></pre>
-<p>The jacobian tape is obtained by</p>
+<p>The Jacobian tape is obtained by</p>
 <div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a>J <span class="ot">&lt;-</span> D<span class="sc">$</span><span class="fu">jacfun</span>()</span>
 <span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a>J</span></code></pre></div>
 <pre><code>## Object of class=&#39;Tape&#39;
@@ -623,7 +623,7 @@ return the jacobian as a new tape.</p>
 ## [2,]    0   -1    1    0    0
 ## [3,]    0    0   -1    1    0
 ## [4,]    0    0    0   -1    1</code></pre>
-<p>To get the sparse jacobian do instead:</p>
+<p>To get the sparse Jacobian do instead:</p>
 <div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" tabindex="-1"></a>Js <span class="ot">&lt;-</span> D<span class="sc">$</span><span class="fu">jacfun</span>(<span class="at">sparse=</span><span class="cn">TRUE</span>)</span>
 <span id="cb35-2"><a href="#cb35-2" tabindex="-1"></a>Js</span></code></pre></div>
 <pre><code>## Object of class=&#39;Tape&#39;
@@ -688,8 +688,8 @@ are the matrix dimensions which are represented as additional inputs.
 <em>much</em> less space than the plain (default) version.</li>
 <li>However, atomic operations may prevent other optimizations that are
 often more important for overall speed. For example, sparsity of the
-jacobian is lost for the atomic version (all outputs depend and all
-inputs). There are elements of the jacobian that will always be zero.
+Jacobian is lost for the atomic version (all outputs depend and all
+inputs). There are elements of the Jacobian that will always be zero.
 This can only be seen from the plain representation.</li>
 </ul>
 </div>
@@ -831,7 +831,7 @@ vector.</li>
 <span id="cb63-11"><a href="#cb63-11" tabindex="-1"></a>    <span class="fu">L</span>(<span class="fu">numeric</span>(<span class="dv">0</span>))</span>
 <span id="cb63-12"><a href="#cb63-12" tabindex="-1"></a>}</span></code></pre></div>
 <p>Note how the inner tape refers to parameters in an outer context as
-demonstated in a previous section. We can now use this density to
+demonstrated in a previous section. We can now use this density to
 estimate the parameters:</p>
 <div class="sourceCode" id="cb64"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" tabindex="-1"></a>obj <span class="ot">&lt;-</span> <span class="fu">MakeADFun</span>(<span class="cf">function</span>(p) <span class="fu">nldens</span>(x, p<span class="sc">$</span>muX, p<span class="sc">$</span>muN), <span class="fu">list</span>(<span class="at">muX=</span><span class="dv">1</span>, <span class="at">muN=</span><span class="dv">1</span>), <span class="at">silent=</span><span class="cn">TRUE</span>)</span>
 <span id="cb64-2"><a href="#cb64-2" tabindex="-1"></a>opt <span class="ot">&lt;-</span> <span class="fu">nlminb</span>(obj<span class="sc">$</span>par, obj<span class="sc">$</span>fn, obj<span class="sc">$</span>gr)</span>
@@ -849,7 +849,7 @@ observations as a special case.</p>
 <h2>Complex numbers and AD</h2>
 <p>RTMB tapes cannot be directly evaluated or constructed using complex
 numbers. However, it is possible to use intermediate calculations with
-complex numbers. The convertion function <code>as.complex</code> is used
+complex numbers. The conversion function <code>as.complex</code> is used
 for that. The supported complex number operations are documented under
 <code>?ADcomplex</code>.</p>
 <p>An example could be an R function using the complex exponential. For
